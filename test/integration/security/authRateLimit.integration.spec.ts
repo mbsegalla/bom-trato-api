@@ -63,9 +63,7 @@ databaseSuite('authentication rate limits (disposable PostgreSQL)', () => {
     const f = fixture(['session:sessions:session-a', 'session:sessions:session-b']);
 
     await expectBurst(
-      Array.from({ length: 40 }, (_, index) =>
-        f.limiters[index % 2].checkSession('session-a', response(), 'sessions'),
-      ),
+      Array.from({ length: 40 }, (_, index) => f.limiters[index % 2].checkSession('session-a', response(), 'sessions')),
       30,
     );
     await f.limiters[0].checkSession('session-b', response(), 'sessions');
@@ -105,9 +103,7 @@ databaseSuite('authentication rate limits (disposable PostgreSQL)', () => {
     const req = request(ip, email);
 
     await expectBurst(
-      Array.from({ length: 8 }, (_, index) =>
-        f.limiters[index % 2].recordLoginFailure(req, email, response()),
-      ),
+      Array.from({ length: 8 }, (_, index) => f.limiters[index % 2].recordLoginFailure(req, email, response())),
       5,
     );
 
