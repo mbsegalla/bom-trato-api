@@ -29,3 +29,14 @@ export class MoveProductInventoryDto {
   @Length(3, 500)
   reason!: string;
 }
+
+export class ReverseInventoryMovementDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4')
+  requestId!: string;
+
+  @ApiProperty({ minLength: 3, maxLength: 500 })
+  @IsString()
+  @Length(3, 500)
+  reason!: string;
+}

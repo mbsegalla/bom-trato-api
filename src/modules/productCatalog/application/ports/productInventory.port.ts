@@ -26,12 +26,19 @@ export interface InventoryMovementRecord extends InventoryMovementInput {
   actorId: string;
   balanceInThousandths: number;
   createdAt: Date;
+  workOrderId: string | null;
+  reversalOfId: string | null;
 }
 
 export abstract class ProductInventory {
   abstract get(params: InventoryParams): Promise<InventoryState>;
   abstract configure(params: InventoryParams, input: InventorySettings): Promise<InventoryState>;
   abstract move(params: InventoryParams, input: InventoryMovementInput): Promise<InventoryMovementRecord>;
+  abstract reverse(
+    params: InventoryParams,
+    movementId: string,
+    input: { requestId: string; reason: string },
+  ): Promise<InventoryMovementRecord>;
   abstract list(
     params: InventoryParams,
     page: number,

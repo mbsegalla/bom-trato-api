@@ -78,6 +78,8 @@ export class PrismaProductInventory extends ProductInventory {
 
       if (previous !== null) {
         if (
+          previous.reversalOfId !== null ||
+          previous.workOrderId !== null ||
           previous.deltaInThousandths !== input.deltaInThousandths ||
           previous.reason !== reason ||
           previous.actorId !== params.userId
@@ -113,6 +115,77 @@ export class PrismaProductInventory extends ProductInventory {
           deltaInThousandths: input.deltaInThousandths,
           reason,
           balanceInThousandths,
+        },
+      });
+    });
+  }
+
+  reverse(params: InventoryParams, movementId: string, input: { requestId: string; reason: string }) {
+    return this.execute(params, 'write', async (db, archived) => {
+      const reason = input.reason.trim();
+
+      if (reason.length < 3 || reason.length > 500) {
+        throw new CatalogProductError('INVALID_INVENTORY_REASON');
+      }
+
+      const original = await db.inventoryMovement.findFirst({
+        where: { id: movementId, productId: params.productId },
+      });
+
+      if (original === null) {
+        throw new CatalogProductError('INVENTORY_MOVEMENT_NOT_FOUND');
+      }
+
+      if (original.workOrderId !== null || original.reversalOfId !== null) {
+        throw new CatalogProductError('INVENTORY_REVERSAL_NOT_ALLOWED');
+      }
+
+      const replay = await db.inventoryMovement.findUnique({
+        where: { productId_requestId: { productId: params.productId, requestId: input.requestId } },
+      });
+
+      if (replay !== null) {
+        if (replay.reversalOfId !== original.id || replay.actorId !== params.userId || replay.reason !== reason) {
+          throw new CatalogProductError('INVENTORY_REQUEST_CONFLICT');
+        }
+
+        return replay;
+      }
+
+      const reversed = await db.inventoryMovement.findUnique({ where: { reversalOfId: original.id } });
+
+      if (reversed !== null) {
+        throw new CatalogProductError('INVENTORY_ALREADY_REVERSED');
+      }
+
+      const current = await db.productInventory.findUnique({ where: { productId: params.productId } });
+
+      if (current === null || !current.enabled) {
+        throw new CatalogProductError('INVENTORY_DISABLED');
+      }
+
+      const deltaInThousandths = -original.deltaInThousandths;
+
+      if (archived && deltaInThousandths > 0) {
+        throw new CatalogProductError('CATALOG_PRODUCT_ARCHIVED');
+      }
+
+      const balanceInThousandths = applyInventoryDelta(current.balanceInThousandths, deltaInThousandths);
+
+      await db.productInventory.update({
+        where: { productId: params.productId },
+        data: { balanceInThousandths },
+      });
+
+      return db.inventoryMovement.create({
+        data: {
+          productId: params.productId,
+          actorId: params.userId,
+          requestId: input.requestId,
+          reversalOfId: original.id,
+          deltaInThousandths,
+          balanceInThousandths,
+          reason,
         },
       });
     });

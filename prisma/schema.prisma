@@ -1655,6 +1655,7 @@ model InventoryMovement {
   id                  String @id @default(uuid()) @db.Uuid
   productId           String @db.Uuid
   workOrderId         String? @db.Uuid
+  reversalOfId        String? @unique @db.Uuid
   actorId             String @db.Uuid
   requestId           String @db.Uuid
   deltaInThousandths  Int

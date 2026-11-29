@@ -24,6 +24,12 @@ export class InventoryMovementResponseDto {
   @ApiProperty({ format: 'uuid' })
   actorId!: string;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  workOrderId!: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  reversalOfId!: string | null;
+
   @ApiProperty({ format: 'uuid' })
   requestId!: string;
 

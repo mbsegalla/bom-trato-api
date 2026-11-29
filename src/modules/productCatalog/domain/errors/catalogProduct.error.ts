@@ -20,6 +20,9 @@ export type CatalogProductErrorCode =
   | 'INVENTORY_NOT_EMPTY'
   | 'INSUFFICIENT_INVENTORY'
   | 'INVENTORY_REQUEST_CONFLICT'
+  | 'INVENTORY_MOVEMENT_NOT_FOUND'
+  | 'INVENTORY_ALREADY_REVERSED'
+  | 'INVENTORY_REVERSAL_NOT_ALLOWED'
   | 'CATALOG_BUSY';
 
 export class CatalogProductError extends Error {
