@@ -39,7 +39,7 @@ export class WorkOrder {
     const items: WorkOrderItemProps[] = quote.items.map((item, position) => ({
       id: params.itemIds[position],
       sourceQuoteItemId: item.id,
-      ...(item.catalogProductId == null
+      ...(item.catalogProductId === null || item.catalogProductId === undefined
         ? {}
         : { catalogProductId: item.catalogProductId, unitCostInCents: item.unitCostInCents ?? null }),
       name: item.name,

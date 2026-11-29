@@ -19,7 +19,9 @@ class CatalogProductDescriptionDto {
   description?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 60 })
-  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toUpperCase() || null : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() || null : value,
+  )
   @IsOptional()
   @IsString()
   @MaxLength(60)
