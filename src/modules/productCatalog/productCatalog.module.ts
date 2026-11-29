@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 
 import { CatalogProductUnitOfWork } from './application/ports/catalogProductUnitOfWork.port.js';
+import { ProductInventory } from './application/ports/productInventory.port.js';
 import { ProductCatalogApplicationService } from './application/services/productCatalogApplicationService.service.js';
 import { ArchiveCatalogProductUseCase } from './application/useCases/archiveCatalogProduct.useCase.js';
 import { CreateCatalogProductUseCase } from './application/useCases/createCatalogProduct.useCase.js';
@@ -11,12 +12,15 @@ import { ListCatalogProductsUseCase } from './application/useCases/listCatalogPr
 import { RestoreCatalogProductUseCase } from './application/useCases/restoreCatalogProduct.useCase.js';
 import { UpdateCatalogProductUseCase } from './application/useCases/updateCatalogProduct.useCase.js';
 import { PrismaCatalogProductUnitOfWork } from './infrastructure/transactions/prismaCatalogProductUnitOfWork.js';
+import { PrismaProductInventory } from './infrastructure/transactions/prismaProductInventory.js';
 import { CatalogProductsController } from './presentation/http/controllers/catalogProducts.controller.js';
+import { ProductInventoryController } from './presentation/http/controllers/productInventory.controller.js';
 
 @Module({
   imports: [DatabaseModule],
-  controllers: [CatalogProductsController],
+  controllers: [CatalogProductsController, ProductInventoryController],
   providers: [
+    { provide: ProductInventory, useClass: PrismaProductInventory },
     {
       provide: CatalogProductUnitOfWork,
       useClass: PrismaCatalogProductUnitOfWork,
