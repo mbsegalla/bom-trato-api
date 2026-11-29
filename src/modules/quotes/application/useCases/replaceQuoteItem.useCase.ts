@@ -36,9 +36,9 @@ export class ReplaceQuoteItemUseCase {
               },
               current.catalogServiceId,
               current.catalogProductId !== null &&
-              current.catalogProductId !== undefined &&
-              current.unitCostInCents !== null &&
-              current.unitCostInCents !== undefined
+                current.catalogProductId !== undefined &&
+                current.unitCostInCents !== null &&
+                current.unitCostInCents !== undefined
                 ? { id: current.catalogProductId, costAmountInCents: current.unitCostInCents }
                 : undefined,
             )
