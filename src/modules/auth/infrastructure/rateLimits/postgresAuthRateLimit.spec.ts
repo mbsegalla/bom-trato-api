@@ -167,9 +167,7 @@ describe('PostgresAuthRateLimit', () => {
     const f = fixture();
     await f.limiter.recordLoginFailure(f.request, ' USER@EXAMPLE.INVALID ', f.response);
 
-    expect(f.query.mock.calls[0][1]).toBe(
-      hmacSha256(secret, 'login-failure:127.0.0.1:user@example.invalid', 'hex'),
-    );
+    expect(f.query.mock.calls[0][1]).toBe(hmacSha256(secret, 'login-failure:127.0.0.1:user@example.invalid', 'hex'));
     expect(f.query.mock.calls[0].slice(2)).toEqual([300, 300]);
   });
 
