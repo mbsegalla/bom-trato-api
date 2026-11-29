@@ -20,6 +20,8 @@ const include = {
     select: {
       id: true,
       sourceQuoteItemId: true,
+      catalogProductId: true,
+      unitCostInCents: true,
       name: true,
       description: true,
       unit: true,

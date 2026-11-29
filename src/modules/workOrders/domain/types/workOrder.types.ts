@@ -4,6 +4,8 @@ import type { Page, PageParams } from '../../../../shared/types/page.types.js';
 export interface WorkOrderItemProps {
   id: string;
   sourceQuoteItemId: string;
+  catalogProductId?: string | null;
+  unitCostInCents?: number | null;
   name: string;
   description: string | null;
   unit: ServiceUnit;

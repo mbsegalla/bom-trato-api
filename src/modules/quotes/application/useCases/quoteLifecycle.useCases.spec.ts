@@ -15,6 +15,7 @@ import { ApproveQuoteUseCase } from './approveQuote.useCase.js';
 import { CancelQuoteUseCase } from './cancelQuote.useCase.js';
 import { CreateQuoteUseCase } from './createQuote.useCase.js';
 import { DeclineQuoteUseCase } from './declineQuote.useCase.js';
+import { ReplaceQuoteItemUseCase } from './replaceQuoteItem.useCase.js';
 import { SendQuoteUseCase } from './sendQuote.useCase.js';
 import { UpdateQuoteUseCase } from './updateQuote.useCase.js';
 
@@ -187,6 +188,62 @@ describe('quote lifecycle use cases', () => {
     expect(result.totalInCents).toBe(10626);
     expect(f.findCatalogProduct).toHaveBeenCalledWith('product');
     expect(f.quotes.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves catalog product snapshots when editing quantities and copies them to work orders', async () => {
+    const value = quote();
+    value.addItem(
+      QuoteItem.create(
+        'product-item',
+        { name: 'Historical cable', unit: 'METER', quantity: '1', unitAmountInCents: 500 },
+        null,
+        { id: 'product', costAmountInCents: 300 },
+      ),
+    );
+    const f = fixture(value);
+    const updated = await new ReplaceQuoteItemUseCase(f.service).execute(
+      { ...params, itemId: 'product-item' },
+      { catalogProductId: 'product', quantity: '2.5' },
+    );
+
+    expect(updated.items[1]).toMatchObject({
+      catalogProductId: 'product',
+      unitCostInCents: 300,
+      unitAmountInCents: 500,
+      totalInCents: 1250,
+    });
+    expect(f.findCatalogProduct).not.toHaveBeenCalled();
+
+    const sent = Quote.restore(updated);
+    sent.markSent(now);
+    const approval = fixture(sent);
+    await new ApproveQuoteUseCase(approval.service).execute({ ...params, version: updated.version });
+
+    expect(approval.workOrders.create.mock.calls[0][0].snapshot().items[1]).toMatchObject({
+      catalogProductId: 'product',
+      unitCostInCents: 300,
+      unitAmountInCents: 500,
+      totalInCents: 1250,
+    });
+  });
+
+  it('preserves service prices when changing quantities', async () => {
+    const value = quote();
+    value.addItem(
+      QuoteItem.create(
+        'service-item',
+        { name: 'Historical service', unit: 'SERVICE', quantity: '1', unitAmountInCents: 2000 },
+        'catalog',
+      ),
+    );
+    const f = fixture(value);
+    const updated = await new ReplaceQuoteItemUseCase(f.service).execute(
+      { ...params, itemId: 'service-item' },
+      { catalogServiceId: 'catalog', quantity: '2' },
+    );
+
+    expect(updated.items[1]).toMatchObject({ unitAmountInCents: 2000, totalInCents: 4000 });
+    expect(f.findCatalogService).not.toHaveBeenCalled();
   });
 
   it('rejects missing and archived products and multiple item sources', async () => {
