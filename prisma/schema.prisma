@@ -1115,6 +1115,8 @@ model WorkOrderItem {
   id                    String      @id @default(uuid()) @db.Uuid
   workOrderId           String      @db.Uuid
   sourceQuoteItemId     String      @db.Uuid
+  catalogProductId      String?     @db.Uuid
+  unitCostInCents       Int?
   name                  String      @db.VarChar(100)
   description           String?     @db.VarChar(2000)
   unit                  ServiceUnit
