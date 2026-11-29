@@ -88,6 +88,10 @@ enum ServiceUnit {
   DAY
   UNIT
   SQUARE_METER
+  METER
+  KILOGRAM
+  LITER
+  PACKAGE
 }
 
 enum QuoteStatus {
@@ -783,6 +787,8 @@ model CatalogProduct {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
+  quoteItems QuoteItem[]
+
   @@unique([organizationId, sku])
   @@index([organizationId, archivedAt, createdAt(sort: Desc), id(sort: Desc)])
 }
@@ -861,6 +867,8 @@ model QuoteItem {
   id                    String      @id @default(uuid()) @db.Uuid
   quoteId               String      @db.Uuid
   catalogServiceId      String?     @db.Uuid
+  catalogProductId      String?     @db.Uuid
+  unitCostInCents       Int?
   name                  String      @db.VarChar(100)
   description           String?     @db.VarChar(2000)
   unit                  ServiceUnit
@@ -872,6 +880,9 @@ model QuoteItem {
   quote          Quote           @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   catalogService CatalogService? @relation(fields: [catalogServiceId], references: [id], onDelete: Restrict)
 
+  catalogProduct CatalogProduct? @relation(fields: [catalogProductId], references: [id], onDelete: Restrict)
+
+  @@index([catalogProductId])
   @@index([quoteId, position])
   @@index([catalogServiceId])
 }
