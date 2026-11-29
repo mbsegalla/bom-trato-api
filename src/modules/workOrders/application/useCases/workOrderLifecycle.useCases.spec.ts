@@ -97,7 +97,9 @@ function fixture(started = false) {
   const enqueue = vi.fn().mockResolvedValue(undefined);
   const notify = vi.fn().mockResolvedValue(undefined);
   const issue = vi.fn().mockReturnValue({ token: 'fixture-token', hash: 'fixture-hash' });
+  const consumeInventory = vi.fn<WorkOrderTransaction['consumeInventory']>().mockResolvedValue(undefined);
   const tx = {
+    consumeInventory,
     access,
     workOrders,
     receivables,
@@ -117,6 +119,7 @@ function fixture(started = false) {
   return {
     order,
     quote,
+    consumeInventory,
     workOrders,
     receivables,
     findQuote,
@@ -197,6 +200,8 @@ describe('work order lifecycle use cases', () => {
 
     expect(result).toMatchObject({ status: 'COMPLETED', version: 2 });
 
+    expect(f.consumeInventory).toHaveBeenCalledWith(asymmetric.objectContaining({ id: 'order' }));
+
     const payment = f.receivables.create.mock.calls[0][0].snapshot();
 
     expect(payment).toMatchObject({
@@ -239,6 +244,16 @@ describe('work order lifecycle use cases', () => {
     expect(f.receivables.create).toHaveBeenCalledTimes(1);
     expect(f.issue).not.toHaveBeenCalled();
     expect(f.createInvitation).not.toHaveBeenCalled();
+  });
+
+  it('does not persist completion or create receivables when inventory is insufficient', async () => {
+    const f = fixture(true);
+    f.consumeInventory.mockRejectedValueOnce(new Error('WORK_ORDER_INSUFFICIENT_INVENTORY'));
+
+    await expect(f.complete.execute(params)).rejects.toThrow('WORK_ORDER_INSUFFICIENT_INVENTORY');
+    expect(f.receivables.create).not.toHaveBeenCalled();
+    expect(f.workOrders.save).not.toHaveBeenCalled();
+    expect(f.enqueue).not.toHaveBeenCalled();
   });
 
   it('does not persist completion after missing quote or failed financial creation', async () => {
