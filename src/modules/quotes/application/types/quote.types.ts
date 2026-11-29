@@ -27,6 +27,7 @@ export interface UpdateQuoteInput extends Partial<QuoteDetailsInput> {
 
 export interface AddQuoteItemInput {
   catalogServiceId?: string;
+  catalogProductId?: string;
   quantity: string;
   custom?: Omit<QuoteItemDetails, 'quantity'>;
 }
