@@ -16,6 +16,7 @@ import type {
 } from '../../application/ports/workOrderUnitOfWork.port.js';
 import { WorkOrderUnitOfWork } from '../../application/ports/workOrderUnitOfWork.port.js';
 import { WorkOrderError } from '../../domain/errors/workOrder.error.js';
+import { consumeWorkOrderInventory } from './consumeWorkOrderInventory.js';
 import { PrismaWorkOrderRepository } from '../repositories/prismaWorkOrder.repository.js';
 import { PrismaWorkOrderReviewInvitationRepository } from '../repositories/prismaWorkOrderReviewInvitation.repository.js';
 import { PrismaWorkOrderScheduleRepository } from '../repositories/prismaWorkOrderSchedule.repository.js';
@@ -202,6 +203,7 @@ export class PrismaWorkOrderUnitOfWork extends WorkOrderUnitOfWork {
         this.findCustomerDefaultServiceAddress(db, organizationId, customerId),
       findDefaultReceivableDueDays: () => this.findDefaultReceivableDueDays(db, organizationId),
       findAutomationSettings: () => this.findAutomationSettings(db, organizationId),
+      consumeInventory: (order) => consumeWorkOrderInventory(db, params, order),
       findQuote: (quoteId) => quotes.findById(quoteId),
       isAssignableMember: (userId) => this.isAssignableMember(db, organizationId, userId),
     };

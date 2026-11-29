@@ -1654,6 +1654,7 @@ model ProductInventory {
 model InventoryMovement {
   id                  String @id @default(uuid()) @db.Uuid
   productId           String @db.Uuid
+  workOrderId         String? @db.Uuid
   actorId             String @db.Uuid
   requestId           String @db.Uuid
   deltaInThousandths  Int
@@ -1664,5 +1665,6 @@ model InventoryMovement {
   inventory ProductInventory @relation(fields: [productId], references: [productId], onDelete: Restrict)
 
   @@unique([productId, requestId])
+  @@index([workOrderId])
   @@index([productId, createdAt(sort: Desc), id(sort: Desc)])
 }

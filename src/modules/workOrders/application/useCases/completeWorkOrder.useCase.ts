@@ -27,6 +27,8 @@ export class CompleteWorkOrderUseCase {
         throw new WorkOrderError('QUOTE_NOT_FOUND');
       }
 
+      await tx.consumeInventory(state);
+
       const [dueDays, automationSettings] = await Promise.all([
         tx.findDefaultReceivableDueDays(),
         tx.findAutomationSettings(),
