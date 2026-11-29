@@ -165,6 +165,7 @@ export class PrismaQuoteUnitOfWork extends QuoteUnitOfWork {
         this.findCustomerDefaultServiceAddress(db, organizationId, customerId),
       findCustomer: (customerId) => this.findCustomer(db, organizationId, customerId),
       findCatalogService: (serviceId) => this.findCatalogService(db, organizationId, serviceId),
+      findCatalogProduct: (id) => db.catalogProduct.findFirst({ where: { id, organizationId } }),
     };
   }
 
