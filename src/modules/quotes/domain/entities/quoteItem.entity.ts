@@ -12,6 +12,8 @@ export interface QuoteItemDetails {
 export interface QuoteItemProps {
   id: string;
   catalogServiceId: string | null;
+  catalogProductId?: string | null;
+  unitCostInCents?: number | null;
   name: string;
   description: string | null;
   unit: ServiceUnit;
@@ -24,7 +26,22 @@ export interface QuoteItemProps {
 export class QuoteItem {
   private constructor(private readonly props: QuoteItemProps) {}
 
-  static create(id: string, details: QuoteItemDetails, catalogServiceId: string | null = null): QuoteItem {
+  static create(
+    id: string,
+    details: QuoteItemDetails,
+    catalogServiceId: string | null = null,
+    product?: { id: string; costAmountInCents: number },
+  ): QuoteItem {
+    if (
+      product !== undefined &&
+      (catalogServiceId !== null ||
+        !Number.isSafeInteger(product.costAmountInCents) ||
+        product.costAmountInCents < 0 ||
+        product.costAmountInCents > 2147483647)
+    ) {
+      throw new QuoteError('INVALID_QUOTE_ITEM');
+    }
+
     if (
       typeof details.name !== 'string' ||
       details.name.trim().length < 2 ||
@@ -66,6 +83,7 @@ export class QuoteItem {
     return new QuoteItem({
       id,
       catalogServiceId,
+      ...(product === undefined ? {} : { catalogProductId: product.id, unitCostInCents: product.costAmountInCents }),
       name: details.name.trim(),
       description: details.description?.trim() || null,
       unit: details.unit,
