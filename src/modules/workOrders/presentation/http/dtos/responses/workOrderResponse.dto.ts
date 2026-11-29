@@ -1,4 +1,4 @@
-import { ApiProperty, PickType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 
 import { ServiceUnit, WorkOrderStatus } from '../../../../../../generated/prisma/enums.js';
 
@@ -8,6 +8,12 @@ export class WorkOrderItemResponseDto {
 
   @ApiProperty({ format: 'uuid' })
   sourceQuoteItemId!: string;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  catalogProductId?: string | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  unitCostInCents?: number | null;
 
   @ApiProperty()
   name!: string;
