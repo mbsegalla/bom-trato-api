@@ -35,7 +35,10 @@ export class ReplaceQuoteItemUseCase {
                 quantity,
               },
               current.catalogServiceId,
-              current.catalogProductId != null && current.unitCostInCents != null
+              current.catalogProductId !== null &&
+              current.catalogProductId !== undefined &&
+              current.unitCostInCents !== null &&
+              current.unitCostInCents !== undefined
                 ? { id: current.catalogProductId, costAmountInCents: current.unitCostInCents }
                 : undefined,
             )
