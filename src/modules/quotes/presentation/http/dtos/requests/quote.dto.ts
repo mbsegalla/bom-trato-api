@@ -157,6 +157,11 @@ export class QuoteItemDto extends QuoteVersionDto {
   @IsUUID('4')
   catalogServiceId?: string;
 
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
+  @IsUUID('4')
+  catalogProductId?: string;
+
   @ApiPropertyOptional({ type: CustomQuoteItemDto })
   @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
   @IsObject()
