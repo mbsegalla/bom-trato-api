@@ -789,6 +789,8 @@ model CatalogProduct {
 
   quoteItems QuoteItem[]
 
+  inventory ProductInventory?
+
   @@unique([organizationId, sku])
   @@index([organizationId, archivedAt, createdAt(sort: Desc), id(sort: Desc)])
 }
@@ -1637,4 +1639,30 @@ model MercadoPagoLivePixRecovery {
 
   issuance MercadoPagoLivePix @relation(fields: [issuanceId], references: [id], onDelete: Restrict)
   @@index([issuanceId, startedAt])
+}
+
+model ProductInventory {
+  productId            String @id @db.Uuid
+  enabled              Boolean @default(false)
+  balanceInThousandths Int @default(0)
+  minimumInThousandths Int @default(0)
+
+  product   CatalogProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  movements InventoryMovement[]
+}
+
+model InventoryMovement {
+  id                  String @id @default(uuid()) @db.Uuid
+  productId           String @db.Uuid
+  actorId             String @db.Uuid
+  requestId           String @db.Uuid
+  deltaInThousandths  Int
+  balanceInThousandths Int
+  reason              String @db.VarChar(500)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  inventory ProductInventory @relation(fields: [productId], references: [productId], onDelete: Restrict)
+
+  @@unique([productId, requestId])
+  @@index([productId, createdAt(sort: Desc), id(sort: Desc)])
 }
