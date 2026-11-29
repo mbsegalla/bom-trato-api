@@ -1,0 +1,36 @@
+import { HttpStatus } from '@nestjs/common';
+
+import { httpOperation } from '../../../../infrastructure/http/errors/httpOperation.js';
+import type { CatalogProductErrorCode } from '../../domain/errors/catalogProduct.error.js';
+import { CatalogProductError } from '../../domain/errors/catalogProduct.error.js';
+
+const statuses = {
+  ORGANIZATION_NOT_FOUND: HttpStatus.NOT_FOUND,
+  MEMBER_REQUIRED: HttpStatus.FORBIDDEN,
+  VERIFIED_USER_REQUIRED: HttpStatus.FORBIDDEN,
+  SUBSCRIPTION_REQUIRED: HttpStatus.FORBIDDEN,
+  BILLING_RECONCILIATION_REQUIRED: HttpStatus.SERVICE_UNAVAILABLE,
+  CATALOG_PRODUCT_NOT_FOUND: HttpStatus.NOT_FOUND,
+  CATALOG_PRODUCT_ARCHIVED: HttpStatus.CONFLICT,
+  INVALID_CATALOG_PRODUCT_NAME: HttpStatus.BAD_REQUEST,
+  INVALID_CATALOG_PRODUCT_DESCRIPTION: HttpStatus.BAD_REQUEST,
+  INVALID_CATALOG_PRODUCT_UNIT: HttpStatus.BAD_REQUEST,
+  INVALID_CATALOG_PRODUCT_AMOUNT: HttpStatus.BAD_REQUEST,
+  INVALID_CATALOG_PRODUCT_COST: HttpStatus.BAD_REQUEST,
+  INVALID_CATALOG_PRODUCT_SKU: HttpStatus.BAD_REQUEST,
+  CATALOG_PRODUCT_SKU_EXISTS: HttpStatus.CONFLICT,
+  EMPTY_CATALOG_PRODUCT_UPDATE: HttpStatus.BAD_REQUEST,
+  CATALOG_BUSY: HttpStatus.SERVICE_UNAVAILABLE,
+} satisfies Record<CatalogProductErrorCode, HttpStatus>;
+
+export function catalogProductOperation<T>(operation: () => Promise<T>): Promise<T> {
+  return httpOperation(
+    operation,
+    (error): error is CatalogProductError => error instanceof CatalogProductError,
+    (error) => ({
+      status: statuses[error.code],
+      code: error.code,
+      message: error.code.toLowerCase().replaceAll('_', ' '),
+    }),
+  );
+}
