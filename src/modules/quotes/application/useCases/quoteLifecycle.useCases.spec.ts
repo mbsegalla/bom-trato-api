@@ -84,6 +84,16 @@ function fixture(state = quote(), permissions = access) {
     currency: 'brl',
     archivedAt: null,
   });
+  const findCatalogProduct = vi.fn<QuoteTransaction['findCatalogProduct']>().mockResolvedValue({
+    id: 'product',
+    name: 'Electrical cable',
+    description: null,
+    unit: 'METER',
+    costAmountInCents: 125,
+    amountInCents: 250,
+    currency: 'brl',
+    archivedAt: null,
+  });
   const tx = {
     access: permissions,
     quotes,
@@ -91,6 +101,7 @@ function fixture(state = quote(), permissions = access) {
     receivables,
     findCustomer,
     findCatalogService,
+    findCatalogProduct,
     findSingleAssignableMember: vi.fn().mockResolvedValue('worker'),
     findCustomerDefaultServiceAddress: vi.fn().mockResolvedValue('Rua de teste'),
   } as unknown as QuoteTransaction;
@@ -104,6 +115,7 @@ function fixture(state = quote(), permissions = access) {
     receivables,
     findCustomer,
     findCatalogService,
+    findCatalogProduct,
     run,
     service: new QuoteApplicationService({ run } as unknown as QuoteUnitOfWork),
   };
@@ -157,6 +169,45 @@ describe('quote lifecycle use cases', () => {
       totalInCents: 4500,
     });
     expect(f.quotes.save).toHaveBeenCalledWith(asymmetric.any(Quote), 1);
+  });
+
+  it('captures product sale and cost snapshots with fractional quantities', async () => {
+    const f = fixture();
+    const add = new AddQuoteItemUseCase(f.service);
+    const result = await add.execute(params, { catalogProductId: 'product', quantity: '2.500' });
+
+    expect(result.items[1]).toMatchObject({
+      catalogServiceId: null,
+      catalogProductId: 'product',
+      unit: 'METER',
+      unitCostInCents: 125,
+      unitAmountInCents: 250,
+      totalInCents: 625,
+    });
+    expect(result.totalInCents).toBe(10626);
+    expect(f.findCatalogProduct).toHaveBeenCalledWith('product');
+    expect(f.quotes.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects missing and archived products and multiple item sources', async () => {
+    const f = fixture();
+    const add = new AddQuoteItemUseCase(f.service);
+    const input = { catalogProductId: 'product', quantity: '1' };
+
+    f.findCatalogProduct.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: 'product',
+      name: 'Archived product',
+      description: null,
+      unit: 'UNIT',
+      costAmountInCents: 100,
+      amountInCents: 200,
+      currency: 'brl',
+      archivedAt: now,
+    });
+    await expect(add.execute(params, input)).rejects.toThrow('CATALOG_PRODUCT_NOT_FOUND');
+    await expect(add.execute(params, input)).rejects.toThrow('CATALOG_PRODUCT_ARCHIVED');
+    await expect(add.execute(params, { ...input, catalogServiceId: 'catalog' })).rejects.toThrow('INVALID_QUOTE_ITEM');
+    expect(f.quotes.save).not.toHaveBeenCalled();
   });
 
   it('rejects ambiguous item sources, missing catalog services and stale updates without saving', async () => {

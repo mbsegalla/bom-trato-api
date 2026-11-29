@@ -19,6 +19,10 @@ const unitLabels = {
   DAY: 'dia',
   UNIT: 'unidade',
   SQUARE_METER: 'm²',
+  METER: 'm',
+  KILOGRAM: 'kg',
+  LITER: 'l',
+  PACKAGE: 'pacote',
 } satisfies Record<ServiceUnit, string>;
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {

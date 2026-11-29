@@ -13,6 +13,8 @@ const include = {
     select: {
       id: true,
       catalogServiceId: true,
+      catalogProductId: true,
+      unitCostInCents: true,
       name: true,
       description: true,
       unit: true,
@@ -265,6 +267,8 @@ export class PrismaQuoteRepository extends QuoteRepository {
         },
         data: {
           catalogServiceId: item.catalogServiceId,
+          catalogProductId: item.catalogProductId ?? null,
+          unitCostInCents: item.unitCostInCents ?? null,
           name: item.name,
           description: item.description,
           unit: item.unit,
@@ -284,6 +288,8 @@ export class PrismaQuoteRepository extends QuoteRepository {
   private sameItem(previous: QuoteItemProps, next: QuoteItemProps): boolean {
     return (
       previous.catalogServiceId === next.catalogServiceId &&
+      (previous.catalogProductId ?? null) === (next.catalogProductId ?? null) &&
+      (previous.unitCostInCents ?? null) === (next.unitCostInCents ?? null) &&
       previous.name === next.name &&
       previous.description === next.description &&
       previous.unit === next.unit &&

@@ -111,10 +111,39 @@ export class QuoteApplicationService {
   }
 
   async item(tx: QuoteTransaction, input: AddQuoteItemInput, id: string = randomUUID()): Promise<QuoteItem> {
-    const { catalogServiceId, custom, quantity } = input;
+    const { catalogServiceId, catalogProductId, custom, quantity } = input;
 
-    if ((catalogServiceId !== undefined) === (custom !== undefined)) {
+    if ([catalogServiceId, catalogProductId, custom].filter((source) => source !== undefined).length !== 1) {
       throw new QuoteError('INVALID_QUOTE_ITEM');
+    }
+
+    if (catalogProductId !== undefined) {
+      const source = await tx.findCatalogProduct(catalogProductId);
+
+      if (source === null) {
+        throw new QuoteError('CATALOG_PRODUCT_NOT_FOUND');
+      }
+
+      if (source.archivedAt !== null) {
+        throw new QuoteError('CATALOG_PRODUCT_ARCHIVED');
+      }
+
+      if (source.currency !== 'brl') {
+        throw new QuoteError('INVALID_QUOTE_AMOUNT');
+      }
+
+      return QuoteItem.create(
+        id,
+        {
+          name: source.name,
+          description: source.description,
+          unit: source.unit,
+          unitAmountInCents: source.amountInCents,
+          quantity,
+        },
+        null,
+        { id: source.id, costAmountInCents: source.costAmountInCents },
+      );
     }
 
     if (catalogServiceId !== undefined) {
