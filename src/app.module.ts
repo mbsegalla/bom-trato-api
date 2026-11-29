@@ -17,6 +17,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PlansModule } from './modules/plans/plans.module.js';
+import { ProductCatalogModule } from './modules/productCatalog/productCatalog.module.js';
 import { PublicProfilesModule } from './modules/publicProfiles/publicProfiles.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
 import { MercadoPagoConnectionModule } from './modules/receivables/mercadoPagoConnection.module.js';
@@ -48,6 +49,7 @@ import { WorkOrdersModule } from './modules/workOrders/workOrders.module.js';
     CustomersModule,
     LeadsModule,
     ServiceCatalogModule,
+    ProductCatalogModule,
     QuotesModule,
     WorkOrdersModule,
     WorkOrderPortalModule,

@@ -390,6 +390,7 @@ model Organization {
   organizationInvitationRateLimits OrganizationInvitationRateLimit[]
   customers                        Customer[]
   catalogServices                  CatalogService[]
+  catalogProducts                  CatalogProduct[]
   quotes                           Quote[]
   workOrders                       WorkOrder[]
   receivables                      Receivable[]
@@ -764,6 +765,35 @@ model Customer {
   @@unique([id, organizationId])
   @@unique([organizationId, email])
   @@index([organizationId, archivedAt, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+model CatalogProduct {
+  id                String      @id @default(uuid()) @db.Uuid
+  organizationId    String      @db.Uuid
+  name              String      @db.VarChar(100)
+  description       String?     @db.VarChar(2000)
+  sku               String?     @db.VarChar(60)
+  unit              ProductUnit @default(UNIT)
+  costAmountInCents Int
+  amountInCents     Int
+  currency          String      @default("brl") @db.VarChar(3)
+  archivedAt        DateTime?   @db.Timestamptz(3)
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, sku])
+  @@index([organizationId, archivedAt, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+enum ProductUnit {
+  UNIT
+  METER
+  SQUARE_METER
+  KILOGRAM
+  LITER
+  PACKAGE
 }
 
 model CatalogService {
