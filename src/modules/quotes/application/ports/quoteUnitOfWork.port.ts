@@ -1,4 +1,4 @@
-import type { ServiceUnit } from '../../../../generated/prisma/enums.js';
+import type { ProductUnit, ServiceUnit } from '../../../../generated/prisma/enums.js';
 import type { NotificationOutbox } from '../../../notifications/application/ports/notificationOutbox.port.js';
 import type { OrganizationAccessContext } from '../../../organizations/domain/policies/organizationAccess.policy.js';
 import type { ReceivableRepository } from '../../../receivables/domain/repositories/receivable.repository.js';
@@ -41,6 +41,11 @@ export interface QuoteCatalogSource {
   archivedAt: Date | null;
 }
 
+export interface QuoteProductSource extends Omit<QuoteCatalogSource, 'unit'> {
+  unit: ProductUnit;
+  costAmountInCents: number;
+}
+
 export interface QuoteTransaction extends QuoteReadContext {
   readonly quotes: QuoteRepository;
   readonly shares: QuoteShareRepository;
@@ -49,6 +54,7 @@ export interface QuoteTransaction extends QuoteReadContext {
   readonly receivables: Pick<ReceivableRepository, 'findByWorkOrderIdAndKind' | 'create'>;
   findCustomer(id: string): Promise<QuoteCustomerSource | null>;
   findCatalogService(id: string): Promise<QuoteCatalogSource | null>;
+  findCatalogProduct(id: string): Promise<QuoteProductSource | null>;
   findSingleAssignableMember(): Promise<string | null>;
   findCustomerDefaultServiceAddress(customerId: string): Promise<string | null>;
 }
