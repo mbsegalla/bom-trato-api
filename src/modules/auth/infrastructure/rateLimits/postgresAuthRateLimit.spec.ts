@@ -118,7 +118,9 @@ describe('PostgresAuthRateLimit', () => {
     blocked.query
       .mockResolvedValueOnce([{ count: 1, expiresAt: new Date() }])
       .mockResolvedValueOnce([{ count: route + 1, expiresAt: new Date() }]);
-    await expect(blocked.limiter.check(blocked.request, blocked.response, bucket)).rejects.toMatchObject({ status: 429 });
+    await expect(blocked.limiter.check(blocked.request, blocked.response, bucket)).rejects.toMatchObject({
+      status: 429,
+    });
 
     const account = fixture({ email: 'user@example.invalid' });
     account.query.mockResolvedValueOnce([{ count: 1, expiresAt: new Date() }]);
@@ -127,7 +129,9 @@ describe('PostgresAuthRateLimit', () => {
       account.query.mockResolvedValueOnce([{ count: 1, expiresAt: new Date() }]);
     }
     account.query.mockResolvedValueOnce([{ count: email + 1, expiresAt: new Date() }]);
-    await expect(account.limiter.check(account.request, account.response, bucket)).rejects.toMatchObject({ status: 429 });
+    await expect(account.limiter.check(account.request, account.response, bucket)).rejects.toMatchObject({
+      status: 429,
+    });
   });
 
   it('isolates verified session quotas by endpoint and session ID', async () => {
@@ -167,9 +171,7 @@ describe('PostgresAuthRateLimit', () => {
     const f = fixture();
     await f.limiter.recordLoginFailure(f.request, ' USER@EXAMPLE.INVALID ', f.response);
 
-    expect(f.query.mock.calls[0][1]).toBe(
-      hmacSha256(secret, 'login-failure:127.0.0.1:user@example.invalid', 'hex'),
-    );
+    expect(f.query.mock.calls[0][1]).toBe(hmacSha256(secret, 'login-failure:127.0.0.1:user@example.invalid', 'hex'));
     expect(f.query.mock.calls[0].slice(2)).toEqual([300, 300]);
   });
 

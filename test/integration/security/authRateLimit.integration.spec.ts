@@ -107,9 +107,10 @@ databaseSuite('authentication rate limits (disposable PostgreSQL)', () => {
       5,
     );
 
-    const blocked = response();
+    const setHeader = vi.fn();
+    const blocked = { setHeader } as unknown as Response;
     await expect(f.limiters[0].checkLoginFailures(req, email, blocked)).rejects.toMatchObject({ status: 429 });
-    expect(blocked.setHeader).toHaveBeenCalledWith('Retry-After', expect.stringMatching(/^\d+$/));
+    expect(setHeader).toHaveBeenCalledWith('Retry-After', expect.stringMatching(/^\d+$/));
 
     await db.prisma.authRateLimit.update({
       where: { key: f.keys[0] },
