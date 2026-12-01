@@ -62,7 +62,7 @@ export class PrismaInventoryOverview extends InventoryOverview {
 
         const rows = await db.$queryRaw<InventoryOverviewItem[]>`
           SELECT p."id" AS "productId", p."name", p."sku", p."unit"::text AS "unit",
-            ${tracked} AS "enabled", NOT ${active} AS "archived",
+            ${tracked} AS "enabled", NOT (${active}) AS "archived",
             COALESCE(i."balanceInThousandths", 0) AS "balanceInThousandths",
             COALESCE(i."minimumInThousandths", 0) AS "minimumInThousandths"
           ${scope} ${filters[filter]}
