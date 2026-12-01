@@ -2,10 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, it } from 'vitest';
 
+import { ProductCatalogApplicationService } from '../../../src/modules/productCatalog/application/services/productCatalogApplicationService.service.js';
+import { UpdateCatalogProductUseCase } from '../../../src/modules/productCatalog/application/useCases/updateCatalogProduct.useCase.js';
+import { PrismaCatalogProductUnitOfWork } from '../../../src/modules/productCatalog/infrastructure/transactions/prismaCatalogProductUnitOfWork.js';
 import { PrismaProductInventory } from '../../../src/modules/productCatalog/infrastructure/transactions/prismaProductInventory.js';
 import type { WorkOrderItemProps } from '../../../src/modules/workOrders/domain/types/workOrder.types.js';
 import { consumeWorkOrderInventory } from '../../../src/modules/workOrders/infrastructure/transactions/consumeWorkOrderInventory.js';
 import { createDisposableDatabaseFixture, databaseSuite } from '../support/disposableDatabase.fixture.js';
+import { createWorkOrderFixture } from '../workOrders/support/workOrder.fixture.js';
 
 databaseSuite('product inventory (disposable PostgreSQL)', () => {
   const db = createDisposableDatabaseFixture();
@@ -91,6 +95,93 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       isReversed: true,
     });
     expect(await inventory.get(params)).toMatchObject({ balanceInThousandths: 0 });
+  });
+
+  it('locks the unit once stock is configured while preserving price edits', async () => {
+    const actor = await db.tenant();
+    const params = await product(actor);
+    const inventory = new PrismaProductInventory(db.prisma);
+    const update = new UpdateCatalogProductUseCase(
+      new ProductCatalogApplicationService(new PrismaCatalogProductUnitOfWork(db.prisma)),
+    );
+
+    expect(await update.execute(params, { unit: 'LITER' })).toMatchObject({ unit: 'LITER' });
+    await inventory.configure(params, { enabled: true, minimumInThousandths: 0 });
+    await inventory.configure(params, { enabled: false, minimumInThousandths: 0 });
+
+    await expect(update.execute(params, { unit: 'METER' })).rejects.toThrow('CATALOG_PRODUCT_UNIT_LOCKED');
+    expect(await update.execute(params, { amountInCents: 1500 })).toMatchObject({
+      unit: 'LITER',
+      amountInCents: 1500,
+    });
+  });
+
+  it('locks the unit of a quoted product even without stock control', async () => {
+    const { actor, order } = await createWorkOrderFixture(db);
+    const params = await product(actor);
+    const update = new UpdateCatalogProductUseCase(
+      new ProductCatalogApplicationService(new PrismaCatalogProductUnitOfWork(db.prisma)),
+    );
+    const quoted = await db.prisma.quoteItem.create({
+      data: {
+        quoteId: order.quoteId,
+        catalogProductId: params.productId,
+        unitCostInCents: 500,
+        name: 'Quoted material',
+        unit: 'METER',
+        quantityInThousandths: 1000,
+        unitAmountInCents: 1000,
+        totalInCents: 1000,
+        position: 0,
+      },
+    });
+    db.cleanup(() => db.prisma.quoteItem.deleteMany({ where: { id: quoted.id } }));
+
+    await expect(update.execute(params, { unit: 'PACKAGE' })).rejects.toThrow('CATALOG_PRODUCT_UNIT_LOCKED');
+    expect(await update.execute(params, { costAmountInCents: 600 })).toMatchObject({
+      unit: 'METER',
+      costAmountInCents: 600,
+    });
+  });
+
+  it('rejects historical unit mismatches before deducting any materials', async () => {
+    const actor = await db.tenant();
+    const params = await product(actor);
+    const inventory = new PrismaProductInventory(db.prisma);
+
+    await inventory.configure(params, { enabled: true, minimumInThousandths: 0 });
+    await inventory.move(params, { requestId: randomUUID(), deltaInThousandths: 3000, reason: 'Initial stock' });
+
+    const order = {
+      id: randomUUID(),
+      organizationId: actor.organizationId,
+      items: [item(params.productId, 1000), { ...item(params.productId, 500), unit: 'PACKAGE' as const }],
+    };
+
+    await expect(db.prisma.$transaction((tx) => consumeWorkOrderInventory(tx, actor, order))).rejects.toThrow(
+      'WORK_ORDER_INVENTORY_UNIT_MISMATCH',
+    );
+    expect(await inventory.get(params)).toMatchObject({ balanceInThousandths: 3000 });
+    expect(await db.prisma.inventoryMovement.count({ where: { workOrderId: order.id } })).toBe(0);
+  });
+
+  it('serializes concurrent exits without allowing negative balances', async () => {
+    const actor = await db.tenant();
+    const params = await product(actor);
+    const inventory = new PrismaProductInventory(db.prisma);
+
+    await inventory.configure(params, { enabled: true, minimumInThousandths: 0 });
+    await inventory.move(params, { requestId: randomUUID(), deltaInThousandths: 1000, reason: 'Initial stock' });
+
+    const attempts = await Promise.allSettled([
+      inventory.move(params, { requestId: randomUUID(), deltaInThousandths: -700, reason: 'First exit' }),
+      inventory.move(params, { requestId: randomUUID(), deltaInThousandths: -700, reason: 'Second exit' }),
+    ]);
+
+    expect(attempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(attempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect(await inventory.get(params)).toMatchObject({ balanceInThousandths: 300 });
+    expect((await inventory.list(params, 1, 10)).items).toHaveLength(2);
   });
 
   it('isolates products and rejects a nonmember before changing stock', async () => {

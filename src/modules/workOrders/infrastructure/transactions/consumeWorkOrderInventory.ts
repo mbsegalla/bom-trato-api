@@ -14,23 +14,32 @@ export async function consumeWorkOrderInventory(
     throw new WorkOrderError('WORK_ORDER_NOT_FOUND');
   }
 
-  const quantities = new Map<string, number>();
+  const quantities = new Map<string, { quantity: number; units: Set<string> }>();
 
   for (const item of order.items) {
     if (item.catalogProductId === null || item.catalogProductId === undefined) {
       continue;
     }
 
-    quantities.set(item.catalogProductId, (quantities.get(item.catalogProductId) ?? 0) + item.quantityInThousandths);
+    const material = quantities.get(item.catalogProductId) ?? { quantity: 0, units: new Set<string>() };
+
+    material.quantity += item.quantityInThousandths;
+    material.units.add(item.unit);
+    quantities.set(item.catalogProductId, material);
   }
 
-  for (const [productId, quantity] of quantities) {
+  for (const [productId, { quantity, units }] of quantities) {
     const inventory = await db.productInventory.findFirst({
       where: { productId, enabled: true, product: { organizationId: params.organizationId } },
+      include: { product: { select: { unit: true } } },
     });
 
     if (inventory === null) {
       continue;
+    }
+
+    if (units.size !== 1 || !units.has(inventory.product.unit)) {
+      throw new WorkOrderError('WORK_ORDER_INVENTORY_UNIT_MISMATCH');
     }
 
     const previous = await db.inventoryMovement.findFirst({

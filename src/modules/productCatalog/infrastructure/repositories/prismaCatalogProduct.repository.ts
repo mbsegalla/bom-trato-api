@@ -83,6 +83,20 @@ export class PrismaCatalogProductRepository extends CatalogProductRepository {
 
     await this.assertSkuAvailable(state.sku, state.id);
 
+    const lockedUnit = await this.db.catalogProduct.findFirst({
+      where: {
+        id: state.id,
+        organizationId: this.organizationId,
+        unit: { not: state.unit },
+        OR: [{ inventory: { isNot: null } }, { quoteItems: { some: {} } }],
+      },
+      select: { id: true },
+    });
+
+    if (lockedUnit !== null) {
+      throw new CatalogProductError('CATALOG_PRODUCT_UNIT_LOCKED');
+    }
+
     const result = await this.db.catalogProduct.updateMany({
       where: {
         id: state.id,
