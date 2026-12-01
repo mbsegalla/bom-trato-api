@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 
 import { ConfigurationModule } from './config/configuration.module.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
+import { HealthModule } from './infrastructure/health/health.module.js';
 import { HttpModule } from './infrastructure/http/http.module.js';
 import { AddressModule } from './modules/address/address.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -35,6 +36,7 @@ import { WorkOrdersModule } from './modules/workOrders/workOrders.module.js';
     EventEmitterModule.forRoot(),
     DatabaseModule,
     HttpModule,
+    HealthModule,
     NotificationsModule,
     PlansModule,
     AddressModule,
