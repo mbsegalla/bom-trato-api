@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 
 import { appConfig } from './config/app.config.js';
+import { apiSecurityHeadersMiddleware } from './infrastructure/http/middleware/apiSecurityHeaders.middleware.js';
 import { requestCorrelationMiddleware } from './infrastructure/http/middleware/requestCorrelation.middleware.js';
 import { setupSwagger } from './infrastructure/http/swagger/swagger.setup.js';
 import { validationExceptionFactory } from './infrastructure/http/validation/validationException.factory.js';
@@ -29,11 +30,15 @@ async function bootstrap(): Promise<void> {
 
     app.set('trust proxy', configuration.trustProxy.length > 0 ? configuration.trustProxy : false);
 
+    app.set('x-powered-by', false);
+
     app.enableShutdownHooks();
 
     app.setGlobalPrefix('api');
 
     app.use(requestCorrelationMiddleware);
+
+    app.use('/api', apiSecurityHeadersMiddleware);
 
     app.use(cookieParser());
 
