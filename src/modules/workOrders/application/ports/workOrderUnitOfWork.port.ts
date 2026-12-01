@@ -3,8 +3,8 @@ import type { InAppNotificationRepository } from '../../../notifications/domain/
 import type { OrganizationAccessContext } from '../../../organizations/domain/policies/organizationAccess.policy.js';
 import type { QuoteProps } from '../../../quotes/domain/entities/quote.entity.js';
 import type { ReceivableRepository } from '../../../receivables/domain/repositories/receivable.repository.js';
-import type { WorkOrderProps } from '../../domain/types/workOrder.types.js';
 import type { WorkOrderRepository } from '../../domain/repositories/workOrder.repository.js';
+import type { WorkOrderProps } from '../../domain/types/workOrder.types.js';
 
 import type { WorkOrderReviewInvitationRepository } from './workOrderReviewInvitation.port.js';
 import type { WorkOrderScheduleRepository } from './workOrderScheduleRepository.port.js';

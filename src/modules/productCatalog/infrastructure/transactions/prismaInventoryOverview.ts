@@ -90,8 +90,8 @@ export class PrismaInventoryOverview extends InventoryOverview {
         `;
 
         return {
-          summary: summary!,
-          profitability: { ...profitability!, from, to },
+          summary,
+          profitability: { ...profitability, from, to },
           items: rows.slice(0, limit),
           page,
           hasMore: rows.length > limit,
