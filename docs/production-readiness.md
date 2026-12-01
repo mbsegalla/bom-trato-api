@@ -32,6 +32,22 @@ Passing functional CI is necessary but does not authorize production traffic. Re
 - Verify subscription lifecycle, OAuth and actual authorized test email delivery. Follow the Mercado Pago production pilot runbook before enabling any live Pix feature.
 - Confirm accessibility, mobile flows, data retention, privacy terms, tenant access and incident handling with the release owner.
 
+## External provider acceptance
+
+Separate automated application evidence from provider evidence. Complete these checks in a dedicated HTTPS staging environment with authorized provider test accounts and synthetic customers before enabling real transactions.
+
+| Provider | Acceptance evidence | Activation restriction |
+| --- | --- | --- |
+| Stripe | Confirm API key mode, matching frontend publishable key, webhook endpoint and signing secret for the same mode. Verify configured BRL recurring products/prices, successful checkout, failed/required-action payment, renewal, cancellation, plan change and payment-method update. Reconcile local records against the Stripe dashboard. | Do not copy test Stripe IDs into a live catalog; review worker state and retry backlog before switching modes. |
+| Google OAuth | Confirm exact frontend origin and authorized client ID. Verify sign-in, account linking, session restoration and rejection of an unrelated identity using approved test accounts. | Keep the authorized origin list minimal; do not use production user credentials in tests. |
+| Resend | Verify sender domain and each configured template, then exercise verification, password reset and billing messages using controlled recipient mailboxes. Review delivery outcomes. | Never send a test campaign to actual customers. |
+| Object storage | Verify separate public/private buckets, service credentials, scoped object access, upload/download and deletion for synthetic work-order photos. | No public access to private work-order originals. |
+| Mercado Pago | Complete the existing sandbox and production pilot runbooks and compare provider events and local ledger outcomes. | Live Pix remains disabled unless the explicit bounded pilot gate has been satisfied. |
+
+Stripe webhook mode is derived from the configured server key (test or live). Even a correctly signed event from the opposite mode is rejected before persistence. This prevents mixing environments when an endpoint or signing secret is misconfigured; it does not establish that the signing secret belongs to the intended account. Verify mode/account binding in the provider dashboard.
+
+Record candidate SHAs, provider mode, test case, expected and actual outcome, evidence reference, reviewer and acceptance date. Do not attach secret values, access tokens, customer details or raw provider payloads. An unavailable provider or missing evidence remains an open release gate.
+
 ## Release procedure
 
 1. Review the release evidence and confirm backups, restoration, rollback and provider settings.

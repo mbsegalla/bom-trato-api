@@ -163,7 +163,7 @@ import { StripePlanChangeGateway } from './infrastructure/stripe/stripePlanChang
     {
       provide: BillingGateway,
       useFactory: (stripe: Stripe, config: ConfigType<typeof stripeConfig>) =>
-        new StripeBillingGateway(stripe, config.webhookSecret, config.portalConfigurationId),
+        new StripeBillingGateway(stripe, config.webhookSecret, config.liveMode, config.portalConfigurationId),
       inject: [STRIPE_CLIENT, stripeConfig.KEY],
     },
     {

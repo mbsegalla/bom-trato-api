@@ -84,7 +84,7 @@ const features = {
   subscription_cancel: { enabled: false },
 };
 
-function fixture(portalId: string | null = 'bpc_fixture') {
+function fixture(portalId: string | null = 'bpc_fixture', liveMode = false) {
   const customers = {
     list: vi.fn().mockReturnValue([]),
     create: vi.fn().mockResolvedValue({ id: 'cus_fixture' }),
@@ -120,6 +120,7 @@ function fixture(portalId: string | null = 'bpc_fixture') {
       webhooks,
     } as unknown as Stripe,
     'fixture-secret',
+    liveMode,
     portalId ?? undefined,
   );
 
@@ -420,6 +421,29 @@ describe('StripeBillingGateway', () => {
     expect(() => f.gateway.verifyWebhook(Buffer.from('fixture'), 'sig')).toThrow('INVALID_WEBHOOK');
   });
 
+  it.each([false, true])('rejects a signed webhook from the opposite Stripe mode (%s)', (liveMode) => {
+    const f = fixture(null, liveMode);
+    const event = {
+      id: 'evt',
+      type: 'invoice.paid',
+      data: { object: { id: 'invoice', customer: 'customer' } },
+    };
+
+    f.webhooks.constructEvent.mockReturnValue({ ...event, livemode: !liveMode });
+    expect(() => f.gateway.verifyWebhook(Buffer.from('fixture'), 'sig')).toThrow('INVALID_WEBHOOK');
+
+    f.webhooks.constructEvent.mockReturnValue(event);
+    expect(() => f.gateway.verifyWebhook(Buffer.from('fixture'), 'sig')).toThrow('INVALID_WEBHOOK');
+
+    f.webhooks.constructEvent.mockReturnValue({ ...event, livemode: liveMode });
+    expect(f.gateway.verifyWebhook(Buffer.from('fixture'), 'sig')).toEqual({
+      id: 'evt',
+      type: 'invoice.paid',
+      stripeCustomerId: 'customer',
+      stripeObjectId: 'invoice',
+    });
+  });
+
   it.each([
     ['invoice.paid', { id: 'obj', customer: 'cus' }, 'cus'],
     ['invoice.updated', { id: 'obj', customer: { id: 'cus' } }, 'cus'],
@@ -428,7 +452,7 @@ describe('StripeBillingGateway', () => {
     ['product.deleted', { id: 'obj' }, null],
   ] as const)('routes supported webhook %s', (type, object, stripeCustomerId) => {
     const f = fixture();
-    f.webhooks.constructEvent.mockReturnValue({ id: 'evt', type, data: { object } });
+    f.webhooks.constructEvent.mockReturnValue({ id: 'evt', type, livemode: false, data: { object } });
     expect(f.gateway.verifyWebhook(Buffer.from('fixture'), 'sig')).toEqual({
       id: 'evt',
       type,
@@ -445,7 +469,7 @@ describe('StripeBillingGateway', () => {
     { type: 'invoice.paid', object: { id: 'obj', customer: { id: 123 } } },
   ])('ignores unsupported or malformed webhook %j', ({ type, object }) => {
     const f = fixture();
-    f.webhooks.constructEvent.mockReturnValue({ id: 'evt', type, data: { object } });
+    f.webhooks.constructEvent.mockReturnValue({ id: 'evt', type, livemode: false, data: { object } });
     expect(f.gateway.verifyWebhook(Buffer.from('fixture'), 'sig')).toBeNull();
   });
 });

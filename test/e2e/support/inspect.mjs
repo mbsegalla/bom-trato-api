@@ -5,11 +5,16 @@ import pg from 'pg';
 
 import { assertDisposableEnvironment, databaseUrl, frontendOrigin, notificationKey } from './environment.mjs';
 
-const [operation, email] = process.argv.slice(2);
+const [operation, subject] = process.argv.slice(2);
+const email = subject;
 
 assertDisposableEnvironment();
-assert.match(email ?? '', /^e2e-[0-9a-f-]{36}@example\.com$/);
-assert.ok(['verification-link', 'reset-link', 'account-state'].includes(operation));
+if (operation === 'stripe-event') {
+  assert.match(subject ?? '', /^evt_e2e_[0-9a-f-]{36}$/);
+} else {
+  assert.match(email ?? '', /^e2e-[0-9a-f-]{36}@example\.com$/);
+  assert.ok(['verification-link', 'reset-link', 'account-state'].includes(operation));
+}
 
 const client = new pg.Client({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 });
 
@@ -84,13 +89,33 @@ async function accountState() {
   return rows[0];
 }
 
+async function stripeEvent() {
+  const { rows } = await client.query(
+    `
+    SELECT "id", "type", "stripeCustomerId", "stripeObjectId", "attempts",
+      "processedAt" IS NOT NULL AS "processed", "failedAt" IS NOT NULL AS "failed"
+    FROM "StripeWebhookEvent"
+    WHERE "id" = $1
+    `,
+    [subject],
+  );
+
+  return { items: rows };
+}
+
 try {
   await client.connect();
   await client.query('BEGIN READ ONLY');
   const { rows } = await client.query('SELECT current_database() AS name, current_user AS username');
 
   assert.deepEqual(rows, [{ name: 'bom_trato_e2e', username: 'bom_trato_e2e' }]);
-  const result = operation === 'account-state' ? await accountState() : await actionLink();
+  let result;
+
+  if (operation === 'stripe-event') {
+    result = await stripeEvent();
+  } else {
+    result = operation === 'account-state' ? await accountState() : await actionLink();
+  }
 
   await client.query('COMMIT');
   process.stdout.write(JSON.stringify(result));

@@ -96,6 +96,7 @@ export class StripeBillingGateway extends BillingGateway {
   constructor(
     private readonly stripe: Stripe,
     private readonly webhookSecret: string,
+    private readonly liveMode: boolean,
     private readonly portalConfigurationId?: string,
   ) {
     super();
@@ -454,6 +455,10 @@ export class StripeBillingGateway extends BillingGateway {
     try {
       event = this.stripe.webhooks.constructEvent(body, signature, this.webhookSecret);
     } catch {
+      throw new BillingError('INVALID_WEBHOOK');
+    }
+
+    if (event.livemode !== this.liveMode) {
       throw new BillingError('INVALID_WEBHOOK');
     }
 
