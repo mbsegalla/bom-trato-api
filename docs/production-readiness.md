@@ -13,6 +13,12 @@ Readiness runs a bounded PostgreSQL probe (transaction acquisition 1 second, tra
 
 Configure liveness to detect a failed process, not to restart a healthy process merely because PostgreSQL is temporarily unavailable. Configure readiness to remove instances from traffic during database outages. These probes do not assert migration consistency, provider connectivity, background worker health, email delivery or business-level availability.
 
+## HTTP security baseline
+
+API responses under `/api` default to `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` before authentication, CORS and request handling. An intentional route-specific cache policy can override the default. Express framework identification is disabled. This protects public token endpoints, rejected requests and private responses without changing authentication or CORS. It is not a replacement for authorization, secure cookies or a reviewed content security policy.
+
+Verify these headers on successful, unauthorized, forbidden and not-found requests through the actual reverse proxy/CDN. Configure HTTPS redirects and HSTS at the trusted ingress after verifying TLS and all affected subdomains; no blanket HSTS preload or provider-specific cross-origin restrictions are enabled here.
+
 ## Release checklist
 
 Passing functional CI is necessary but does not authorize production traffic. Record the candidate frontend and backend SHA, deployment environment, evidence link, owner and decision for each gate.
