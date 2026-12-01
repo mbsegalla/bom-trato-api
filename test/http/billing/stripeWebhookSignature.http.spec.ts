@@ -71,7 +71,8 @@ describe('Stripe raw-body signature and environment boundaries', () => {
       .send(payload)
       .expect(200);
 
-    expect(enqueue).toHaveBeenCalledExactlyOnceWith({
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledWith({
       id: event.id,
       type: event.type,
       stripeCustomerId: 'cus_fixture',

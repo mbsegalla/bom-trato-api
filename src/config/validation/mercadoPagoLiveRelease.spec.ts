@@ -359,6 +359,7 @@ describe('configuration factories with validated environment', () => {
     expect(databaseConfig()).toEqual({ url: base.DATABASE_URL });
     expect(stripeConfig()).toEqual({
       secretKey: base.STRIPE_SECRET_KEY,
+      liveMode: false,
       webhookSecret: base.STRIPE_WEBHOOK_SECRET,
       portalConfigurationId: 'bpc_fixture',
       workerEnabled: false,
@@ -367,6 +368,17 @@ describe('configuration factories with validated environment', () => {
       rateLimitSecret: base.QUOTE_SHARE_RATE_LIMIT_SECRET,
       cleanupWorkerEnabled: false,
     });
+  });
+
+  it.each([
+    ['sk_test_fixture', false],
+    ['rk_test_fixture', false],
+    ['sk_live_fixture', true],
+    ['rk_live_fixture', true],
+  ])('derives Stripe mode from the server key prefix', (key, liveMode) => {
+    configure({ STRIPE_SECRET_KEY: key });
+
+    expect(stripeConfig().liveMode).toBe(liveMode);
   });
 
   it('preserves notification template identities and the sender address', () => {
