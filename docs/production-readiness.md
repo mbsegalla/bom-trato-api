@@ -1,0 +1,37 @@
+# Production readiness
+
+## Health checks
+
+The public HTTP endpoints contain only a generic status and use the standard API response envelope.
+
+| Endpoint | Purpose | Success | Failure |
+| --- | --- | --- | --- |
+| GET /api/health/live | HTTP process liveness; no database query | 200 | Unreachable or non-200 |
+| GET /api/health/ready | Database connectivity/readiness | 200 | 503 SERVICE_NOT_READY |
+
+Readiness runs a bounded PostgreSQL probe (transaction acquisition 1 second, transaction timeout 2 seconds, SQL statement timeout 1 second). Concurrent callers share an in-flight check; successful and unsuccessful results are reused for 2 seconds. Both HTTP responses use Cache-Control: no-store. Keep external probe request timeouts longer than the expected acquisition and execution budget; verify them against the actual hosting platform.
+
+Configure liveness to detect a failed process, not to restart a healthy process merely because PostgreSQL is temporarily unavailable. Configure readiness to remove instances from traffic during database outages. These probes do not assert migration consistency, provider connectivity, background worker health, email delivery or business-level availability.
+
+## Release checklist
+
+Passing functional CI is necessary but does not authorize production traffic. Record the candidate frontend and backend SHA, deployment environment, evidence link, owner and decision for each gate.
+
+- Confirm API and frontend builds, migration validation and integrated desktop/mobile tests for the exact release candidate.
+- Verify secret injection, HTTPS, trusted proxy addresses, CORS, cookies, OAuth redirect origins and production-only settings without logging credential values.
+- Run the migration on a restored isolated copy before the target deployment. Review backwards compatibility, maintenance needs and rollback feasibility. Do not automatically roll back database migrations.
+- Restore a recent backup into a separate disposable database. Validate key record counts, tenant isolation and a critical read/write flow. Record recovery time and recoverable timestamp against the agreed RTO/RPO.
+- Establish alerts for sustained readiness failures, unexpected 5xx, latency, database saturation, billing/notification backlog, webhook failures and worker retries. Verify alert delivery and recovery in staging.
+- Run representative sustained load against isolated staging with providers disabled or sandboxed. Record error rate, p50/p95/p99 latency, connection utilization and worker backlog. Define acceptable thresholds before the test; do not claim capacity from unit tests.
+- Verify subscription lifecycle, OAuth and actual authorized test email delivery. Follow the Mercado Pago production pilot runbook before enabling any live Pix feature.
+- Confirm accessibility, mobile flows, data retention, privacy terms, tenant access and incident handling with the release owner.
+
+## Release procedure
+
+1. Review the release evidence and confirm backups, restoration, rollback and provider settings.
+2. Apply the reviewed migrations once, using the deployment migration job; then deploy the matching API and frontend revisions.
+3. Observe readiness and liveness, perform non-destructive smoke checks, and verify telemetry.
+4. Start with a controlled pilot and monitor defined release thresholds.
+5. If a critical gate fails, stop new traffic and use the reviewed rollback or forward-fix plan. Reconcile any recorded payment events rather than blindly replaying them.
+
+No production deployment, external charge, secret change or enablement of live payment features is performed by this document.
