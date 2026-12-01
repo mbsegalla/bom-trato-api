@@ -80,13 +80,13 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       balanceInThousandths: 0,
     });
     expect(await inventory.reverse(params, original.id, reversalInput)).toEqual(reversal);
-    const duplicateReversal = { ...reversalInput, requestId: randomUUID() };
+    const duplicate = { ...reversalInput, requestId: randomUUID() };
 
-    await expect(inventory.reverse(params, original.id, duplicateReversal)).rejects.toThrow('INVENTORY_ALREADY_REVERSED');
+    await expect(inventory.reverse(params, original.id, duplicate)).rejects.toThrow('INVENTORY_ALREADY_REVERSED');
 
-    const nestedReversal = { ...reversalInput, requestId: randomUUID() };
+    const nested = { ...reversalInput, requestId: randomUUID() };
 
-    await expect(inventory.reverse(params, reversal.id, nestedReversal)).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
+    await expect(inventory.reverse(params, reversal.id, nested)).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
 
     const history = await inventory.list(params, 1, 10);
 
@@ -239,8 +239,8 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       where: { productId: first.productId, workOrderId: order.id },
     });
 
-    const reversalInput = { requestId: randomUUID(), reason: 'Invalid automatic reversal' };
+    const input = { requestId: randomUUID(), reason: 'Invalid automatic reversal' };
 
-    await expect(inventory.reverse(first, movement.id, reversalInput)).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
+    await expect(inventory.reverse(first, movement.id, input)).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
   });
 });
