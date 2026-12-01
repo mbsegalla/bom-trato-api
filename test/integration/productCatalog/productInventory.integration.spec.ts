@@ -61,15 +61,15 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
     const original = await inventory.move(params, input);
 
     expect(await inventory.move(params, input)).toEqual(original);
-    await expect(inventory.move(params, { ...input, deltaInThousandths: 3000 })).rejects.toThrow(
-      'INVENTORY_REQUEST_CONFLICT',
-    );
-    await expect(
-      inventory.move(params, { requestId: randomUUID(), deltaInThousandths: -2501, reason: 'Invalid exit' }),
-    ).rejects.toThrow('INSUFFICIENT_INVENTORY');
-    await expect(inventory.configure(params, { enabled: false, minimumInThousandths: 0 })).rejects.toThrow(
-      'INVENTORY_NOT_EMPTY',
-    );
+    const conflictingInput = { ...input, deltaInThousandths: 3000 };
+
+    await expect(inventory.move(params, conflictingInput)).rejects.toThrow('INVENTORY_REQUEST_CONFLICT');
+    const invalidExit = { requestId: randomUUID(), deltaInThousandths: -2501, reason: 'Invalid exit' };
+
+    await expect(inventory.move(params, invalidExit)).rejects.toThrow('INSUFFICIENT_INVENTORY');
+    const disabledSettings = { enabled: false, minimumInThousandths: 0 };
+
+    await expect(inventory.configure(params, disabledSettings)).rejects.toThrow('INVENTORY_NOT_EMPTY');
 
     const reversalInput = { requestId: randomUUID(), reason: 'Correct initial stock' };
     const reversal = await inventory.reverse(params, original.id, reversalInput);
@@ -80,12 +80,13 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       balanceInThousandths: 0,
     });
     expect(await inventory.reverse(params, original.id, reversalInput)).toEqual(reversal);
-    await expect(inventory.reverse(params, original.id, { ...reversalInput, requestId: randomUUID() })).rejects.toThrow(
-      'INVENTORY_ALREADY_REVERSED',
-    );
-    await expect(inventory.reverse(params, reversal.id, { ...reversalInput, requestId: randomUUID() })).rejects.toThrow(
-      'INVENTORY_REVERSAL_NOT_ALLOWED',
-    );
+    const duplicateReversal = { ...reversalInput, requestId: randomUUID() };
+
+    await expect(inventory.reverse(params, original.id, duplicateReversal)).rejects.toThrow('INVENTORY_ALREADY_REVERSED');
+
+    const nestedReversal = { ...reversalInput, requestId: randomUUID() };
+
+    await expect(inventory.reverse(params, reversal.id, nestedReversal)).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
 
     const history = await inventory.list(params, 1, 10);
 
@@ -158,9 +159,9 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       items: [item(params.productId, 1000), { ...item(params.productId, 500), unit: 'PACKAGE' as const }],
     };
 
-    await expect(db.prisma.$transaction((tx) => consumeWorkOrderInventory(tx, actor, order))).rejects.toThrow(
-      'WORK_ORDER_INVENTORY_UNIT_MISMATCH',
-    );
+    const deduction = db.prisma.$transaction((tx) => consumeWorkOrderInventory(tx, actor, order));
+
+    await expect(deduction).rejects.toThrow('WORK_ORDER_INVENTORY_UNIT_MISMATCH');
     expect(await inventory.get(params)).toMatchObject({ balanceInThousandths: 3000 });
     expect(await db.prisma.inventoryMovement.count({ where: { workOrderId: order.id } })).toBe(0);
   });
@@ -190,12 +191,14 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
     const params = await product(actor);
     const inventory = new PrismaProductInventory(db.prisma);
 
-    await expect(inventory.get({ ...outsider, productId: params.productId })).rejects.toThrow(
-      'CATALOG_PRODUCT_NOT_FOUND',
-    );
-    await expect(
-      inventory.configure({ ...params, userId: outsider.userId }, { enabled: true, minimumInThousandths: 0 }),
-    ).rejects.toThrow('MEMBER_REQUIRED');
+    const foreignProduct = { ...outsider, productId: params.productId };
+
+    await expect(inventory.get(foreignProduct)).rejects.toThrow('CATALOG_PRODUCT_NOT_FOUND');
+
+    const nonmember = { ...params, userId: outsider.userId };
+    const settings = { enabled: true, minimumInThousandths: 0 };
+
+    await expect(inventory.configure(nonmember, settings)).rejects.toThrow('MEMBER_REQUIRED');
     expect(await inventory.get(params)).toMatchObject({ enabled: false, balanceInThousandths: 0 });
   });
 
@@ -216,9 +219,9 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       items: [item(first.productId, 1000), item(first.productId, 500), item(second.productId, 4000)],
     };
 
-    await expect(
-      db.prisma.$transaction((tx) => consumeWorkOrderInventory(tx, actor, order)),
-    ).rejects.toThrow('WORK_ORDER_INSUFFICIENT_INVENTORY');
+    const deduction = db.prisma.$transaction((tx) => consumeWorkOrderInventory(tx, actor, order));
+
+    await expect(deduction).rejects.toThrow('WORK_ORDER_INSUFFICIENT_INVENTORY');
     expect(await inventory.get(first)).toMatchObject({ balanceInThousandths: 3000 });
     expect(await inventory.get(second)).toMatchObject({ balanceInThousandths: 3000 });
     expect(await db.prisma.inventoryMovement.count({ where: { workOrderId: order.id } })).toBe(0);
@@ -236,8 +239,8 @@ databaseSuite('product inventory (disposable PostgreSQL)', () => {
       where: { productId: first.productId, workOrderId: order.id },
     });
 
-    await expect(
-      inventory.reverse(first, movement.id, { requestId: randomUUID(), reason: 'Invalid automatic reversal' }),
-    ).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
+    const reversalInput = { requestId: randomUUID(), reason: 'Invalid automatic reversal' };
+
+    await expect(inventory.reverse(first, movement.id, reversalInput)).rejects.toThrow('INVENTORY_REVERSAL_NOT_ALLOWED');
   });
 });

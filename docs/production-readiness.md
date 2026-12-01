@@ -4,10 +4,10 @@
 
 The public HTTP endpoints contain only a generic status and use the standard API response envelope.
 
-| Endpoint | Purpose | Success | Failure |
-| --- | --- | --- | --- |
-| GET /api/health/live | HTTP process liveness; no database query | 200 | Unreachable or non-200 |
-| GET /api/health/ready | Database connectivity/readiness | 200 | 503 SERVICE_NOT_READY |
+| Endpoint              | Purpose                                  | Success | Failure                |
+| --------------------- | ---------------------------------------- | ------- | ---------------------- |
+| GET /api/health/live  | HTTP process liveness; no database query | 200     | Unreachable or non-200 |
+| GET /api/health/ready | Database connectivity/readiness          | 200     | 503 SERVICE_NOT_READY  |
 
 Readiness runs a bounded PostgreSQL probe (transaction acquisition 1 second, transaction timeout 2 seconds, SQL statement timeout 1 second). Concurrent callers share an in-flight check; successful and unsuccessful results are reused for 2 seconds. Both HTTP responses use Cache-Control: no-store. Keep external probe request timeouts longer than the expected acquisition and execution budget; verify them against the actual hosting platform.
 
@@ -36,13 +36,13 @@ Passing functional CI is necessary but does not authorize production traffic. Re
 
 Separate automated application evidence from provider evidence. Complete these checks in a dedicated HTTPS staging environment with authorized provider test accounts and synthetic customers before enabling real transactions.
 
-| Provider | Acceptance evidence | Activation restriction |
-| --- | --- | --- |
-| Stripe | Confirm API key mode, matching frontend publishable key, webhook endpoint and signing secret for the same mode. Verify configured BRL recurring products/prices, successful checkout, failed/required-action payment, renewal, cancellation, plan change and payment-method update. Reconcile local records against the Stripe dashboard. | Do not copy test Stripe IDs into a live catalog; review worker state and retry backlog before switching modes. |
-| Google OAuth | Confirm exact frontend origin and authorized client ID. Verify sign-in, account linking, session restoration and rejection of an unrelated identity using approved test accounts. | Keep the authorized origin list minimal; do not use production user credentials in tests. |
-| Resend | Verify sender domain and each configured template, then exercise verification, password reset and billing messages using controlled recipient mailboxes. Review delivery outcomes. | Never send a test campaign to actual customers. |
-| Object storage | Verify separate public/private buckets, service credentials, scoped object access, upload/download and deletion for synthetic work-order photos. | No public access to private work-order originals. |
-| Mercado Pago | Complete the existing sandbox and production pilot runbooks and compare provider events and local ledger outcomes. | Live Pix remains disabled unless the explicit bounded pilot gate has been satisfied. |
+| Provider       | Acceptance evidence                                                                                                                                                                                                                                                                                                                       | Activation restriction                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Stripe         | Confirm API key mode, matching frontend publishable key, webhook endpoint and signing secret for the same mode. Verify configured BRL recurring products/prices, successful checkout, failed/required-action payment, renewal, cancellation, plan change and payment-method update. Reconcile local records against the Stripe dashboard. | Do not copy test Stripe IDs into a live catalog; review worker state and retry backlog before switching modes. |
+| Google OAuth   | Confirm exact frontend origin and authorized client ID. Verify sign-in, account linking, session restoration and rejection of an unrelated identity using approved test accounts.                                                                                                                                                         | Keep the authorized origin list minimal; do not use production user credentials in tests.                      |
+| Resend         | Verify sender domain and each configured template, then exercise verification, password reset and billing messages using controlled recipient mailboxes. Review delivery outcomes.                                                                                                                                                        | Never send a test campaign to actual customers.                                                                |
+| Object storage | Verify separate public/private buckets, service credentials, scoped object access, upload/download and deletion for synthetic work-order photos.                                                                                                                                                                                          | No public access to private work-order originals.                                                              |
+| Mercado Pago   | Complete the existing sandbox and production pilot runbooks and compare provider events and local ledger outcomes.                                                                                                                                                                                                                        | Live Pix remains disabled unless the explicit bounded pilot gate has been satisfied.                           |
 
 Stripe webhook mode is derived from the configured server key (test or live). Even a correctly signed event from the opposite mode is rejected before persistence. This prevents mixing environments when an endpoint or signing secret is misconfigured; it does not establish that the signing secret belongs to the intended account. Verify mode/account binding in the provider dashboard.
 
