@@ -28,6 +28,7 @@ export interface InventoryMovementRecord extends InventoryMovementInput {
   createdAt: Date;
   workOrderId: string | null;
   reversalOfId: string | null;
+  isReversed?: boolean;
 }
 
 export abstract class ProductInventory {

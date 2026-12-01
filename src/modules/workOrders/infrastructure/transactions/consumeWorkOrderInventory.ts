@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Prisma } from '../../../../generated/prisma/client.js';
 import type { WorkOrderActorParams } from '../../application/ports/workOrderUnitOfWork.port.js';
 import { WorkOrderError } from '../../domain/errors/workOrder.error.js';
@@ -6,7 +8,7 @@ import type { WorkOrderProps } from '../../domain/types/workOrder.types.js';
 export async function consumeWorkOrderInventory(
   db: Prisma.TransactionClient,
   params: WorkOrderActorParams,
-  order: WorkOrderProps,
+  order: Pick<WorkOrderProps, 'id' | 'organizationId' | 'items'>,
 ): Promise<void> {
   if (order.organizationId !== params.organizationId) {
     throw new WorkOrderError('WORK_ORDER_NOT_FOUND');
@@ -59,7 +61,7 @@ export async function consumeWorkOrderInventory(
         productId,
         workOrderId: order.id,
         actorId: params.userId,
-        requestId: order.id,
+        requestId: randomUUID(),
         deltaInThousandths: -quantity,
         balanceInThousandths,
         reason: 'Consumo de materiais na conclusao da ordem de servico',
