@@ -201,11 +201,21 @@ export class PrismaProductInventory extends ProductInventory {
       });
 
       const items = rows.slice(0, limit);
+
       const reversals = await db.inventoryMovement.findMany({
         where: { productId: params.productId, reversalOfId: { in: items.map((item) => item.id) } },
         select: { reversalOfId: true },
       });
-      const reversedIds = new Set(reversals.map((item) => item.reversalOfId));
+
+      const reversedIds = new Set<string>();
+
+      for (const reversal of reversals) {
+        const reversalOfId: unknown = reversal.reversalOfId;
+
+        if (typeof reversalOfId === 'string') {
+          reversedIds.add(reversalOfId);
+        }
+      }
 
       return {
         items: items.map((item) => ({ ...item, isReversed: reversedIds.has(item.id) })),
