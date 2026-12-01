@@ -7,7 +7,11 @@ import type { AuthContext } from '../../../../auth/presentation/http/authRequest
 import { CurrentAuth } from '../../../../auth/presentation/http/decorators/currentAuth.decorator.js';
 import { ProductInventory } from '../../../application/ports/productInventory.port.js';
 import { catalogProductOperation } from '../catalogProductHttpError.js';
-import { ConfigureProductInventoryDto, MoveProductInventoryDto } from '../dtos/requests/productInventory.dto.js';
+import {
+  ConfigureProductInventoryDto,
+  MoveProductInventoryDto,
+  ReverseInventoryMovementDto,
+} from '../dtos/requests/productInventory.dto.js';
 import {
   InventoryMovementResponseDto,
   InventoryMovementsResponseDto,
@@ -59,6 +63,22 @@ export class ProductInventoryController {
   ): Promise<InventoryMovementResponseDto> {
     return catalogProductOperation(() =>
       this.inventory.move({ organizationId, productId, userId: auth.user.id }, dto),
+    );
+  }
+
+  @Post('movements/:movementId/reverse')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reverse a manual inventory movement' })
+  @ApiDataResponse(InventoryMovementResponseDto)
+  reverse(
+    @CurrentAuth() auth: AuthContext,
+    @Param('organizationId', uuid) organizationId: string,
+    @Param('productId', uuid) productId: string,
+    @Param('movementId', uuid) movementId: string,
+    @Body() dto: ReverseInventoryMovementDto,
+  ): Promise<InventoryMovementResponseDto> {
+    return catalogProductOperation(() =>
+      this.inventory.reverse({ organizationId, productId, userId: auth.user.id }, movementId, dto),
     );
   }
 
