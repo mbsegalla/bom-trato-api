@@ -16,10 +16,11 @@ import type {
 } from '../../application/ports/workOrderUnitOfWork.port.js';
 import { WorkOrderUnitOfWork } from '../../application/ports/workOrderUnitOfWork.port.js';
 import { WorkOrderError } from '../../domain/errors/workOrder.error.js';
-import { consumeWorkOrderInventory } from './consumeWorkOrderInventory.js';
 import { PrismaWorkOrderRepository } from '../repositories/prismaWorkOrder.repository.js';
 import { PrismaWorkOrderReviewInvitationRepository } from '../repositories/prismaWorkOrderReviewInvitation.repository.js';
 import { PrismaWorkOrderScheduleRepository } from '../repositories/prismaWorkOrderSchedule.repository.js';
+
+import { consumeWorkOrderInventory } from './consumeWorkOrderInventory.js';
 
 @Injectable()
 export class PrismaWorkOrderUnitOfWork extends WorkOrderUnitOfWork {

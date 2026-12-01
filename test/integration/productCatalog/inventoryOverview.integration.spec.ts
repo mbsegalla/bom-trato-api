@@ -96,16 +96,17 @@ databaseSuite('inventory overview (disposable PostgreSQL)', () => {
       contributionInCents: '312',
     });
 
-    expect((await overview.get(actor, { page: 1, limit: 10, filter: 'REPLENISH' })).items.map((item) => item.productId)).toEqual([
-      a.productId,
-      b.productId,
-    ]);
-    expect((await overview.get(actor, { page: 1, limit: 10, filter: 'UNTRACKED' })).items.map((item) => item.productId)).toEqual([
-      c.productId,
-    ]);
-    expect((await overview.get(actor, { page: 1, limit: 10, filter: 'ARCHIVED' })).items.map((item) => item.productId)).toEqual([
-      archived.productId,
-    ]);
+    const replenishment = await overview.get(actor, { page: 1, limit: 10, filter: 'REPLENISH' });
+
+    expect(replenishment.items.map((item) => item.productId)).toEqual([a.productId, b.productId]);
+
+    const untracked = await overview.get(actor, { page: 1, limit: 10, filter: 'UNTRACKED' });
+
+    expect(untracked.items.map((item) => item.productId)).toEqual([c.productId]);
+
+    const archivedStock = await overview.get(actor, { page: 1, limit: 10, filter: 'ARCHIVED' });
+
+    expect(archivedStock.items.map((item) => item.productId)).toEqual([archived.productId]);
 
     await db.prisma.workOrder.update({
       where: { id: order.id },

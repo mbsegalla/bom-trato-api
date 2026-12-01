@@ -7,11 +7,15 @@ CI runs automatically on pull requests targeting `main` (including subsequent co
 Implement directly on `develop`, without intermediate branches. All release pull requests use `develop -> main`. Before committing locally, run:
 
 ```bash
+pnpm install --frozen-lockfile
+pnpm prisma:generate
 pnpm lint:fix
 pnpm format
 pnpm check
 pnpm build
 ```
+
+Regenerate Prisma Client after pulling any schema changes and before running type-aware ESLint or TypeScript checks. The generated client is local; migrations alone do not guarantee its types are current. If the editor still reports stale generated types, restart its TypeScript server. Apply existing migrations separately to the intended development database when needed.
 
 Run formatting **after** ESLint autofixes. The repository owner validates and corrects lint/formatting locally before merging. ESLint, Prettier, `pnpm check` and Husky remain unchanged. CI deliberately does not run `pnpm check`, ESLint or Prettier; it runs `pnpm typecheck` and the functional checks below. A green CI is not evidence of a clean lint/format check.
 

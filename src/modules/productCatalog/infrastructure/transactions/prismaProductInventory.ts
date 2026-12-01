@@ -9,10 +9,10 @@ import {
   type OrganizationTransactionMode,
 } from '../../../organizations/infrastructure/transactions/organizationTransaction.js';
 import {
-  ProductInventory,
   type InventoryMovementInput,
   type InventoryParams,
   type InventorySettings,
+  ProductInventory,
 } from '../../application/ports/productInventory.port.js';
 import { CatalogProductError } from '../../domain/errors/catalogProduct.error.js';
 import { applyInventoryDelta } from '../../domain/policies/inventoryBalance.policy.js';

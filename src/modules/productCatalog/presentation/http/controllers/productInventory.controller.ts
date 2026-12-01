@@ -61,9 +61,7 @@ export class ProductInventoryController {
     @Param('productId', uuid) productId: string,
     @Body() dto: MoveProductInventoryDto,
   ): Promise<InventoryMovementResponseDto> {
-    return catalogProductOperation(() =>
-      this.inventory.move({ organizationId, productId, userId: auth.user.id }, dto),
-    );
+    return catalogProductOperation(() => this.inventory.move({ organizationId, productId, userId: auth.user.id }, dto));
   }
 
   @Post('movements/:movementId/reverse')
