@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ProductInventoryResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -29,6 +29,9 @@ export class InventoryMovementResponseDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   reversalOfId!: string | null;
+
+  @ApiPropertyOptional()
+  isReversed?: boolean;
 
   @ApiProperty({ format: 'uuid' })
   requestId!: string;

@@ -200,7 +200,18 @@ export class PrismaProductInventory extends ProductInventory {
         take: limit + 1,
       });
 
-      return { items: rows.slice(0, limit), page, hasMore: rows.length > limit };
+      const items = rows.slice(0, limit);
+      const reversals = await db.inventoryMovement.findMany({
+        where: { productId: params.productId, reversalOfId: { in: items.map((item) => item.id) } },
+        select: { reversalOfId: true },
+      });
+      const reversedIds = new Set(reversals.map((item) => item.reversalOfId));
+
+      return {
+        items: items.map((item) => ({ ...item, isReversed: reversedIds.has(item.id) })),
+        page,
+        hasMore: rows.length > limit,
+      };
     });
   }
 
