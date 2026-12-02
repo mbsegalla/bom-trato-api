@@ -32,6 +32,76 @@ Passing functional CI is necessary but does not authorize production traffic. Re
 - Verify subscription lifecycle, OAuth and actual authorized test email delivery. Follow the Mercado Pago production pilot runbook before enabling any live Pix feature.
 - Confirm accessibility, mobile flows, data retention, privacy terms, tenant access and incident handling with the release owner.
 
+## Deployment configuration preflight
+
+Before deploying the initial release, run the local configuration checker from
+the API repository with explicit, resolved environment snapshots:
+
+```bash
+pnpm release:preflight /secure/api.env /secure/web.env https://api-staging.example.invalid preview
+```
+
+The snapshots must contain the actual effective values for the intended build
+and runtime, not templates or unresolved variable references. Keep both files
+outside version control with restricted filesystem permissions. Do not attach
+them to pull requests, logs or chat. The command uses the existing backend
+configuration validator, parses the supplied files without merging the current
+shell environment, and never starts Nest, connects to a database or calls a
+provider. It reports fixed findings and variable names only.
+
+Preview is the default: the deployed API must use production runtime settings
+with HTTPS, explicitly preview legal publication, Stripe test keys on both
+sides and no live Mercado Pago mode. For an approved initial commercial
+release, pass `live` to expect explicit live legal publication and live Stripe
+keys. The command does not activate anything. Both modes verify the expected
+API origin, matching frontend origin and Google client ID, separate private
+storage bucket, HTTPS storage URLs and absence of known server-only variables
+under a public prefix. Live Pix remains disallowed by this initial-release
+check, even if the separate bounded pilot configuration is valid.
+
+A passing check does not validate credential ownership, account identity,
+legal document contents, full frontend build configuration, actual storage
+permissions, reverse proxy behavior or external service connectivity. Complete
+the frontend build, the authorized HTTPS smoke check, provider acceptance and
+owner approval independently. The runtime validation policy is unchanged.
+
+## Operational queue monitoring
+
+Run an aggregate queue snapshot against the explicitly authorized database:
+
+```bash
+pnpm ops:queues /secure/api.env
+```
+
+For repeated checks, build once and invoke
+`node dist/scripts/operations/checkQueues.js /secure/api.env` from a secured
+operator job. Use an effective environment snapshot outside version control;
+the command reads only its database connection setting. Prefer a read-only
+monitoring database role with access to the four inbox/outbox tables. The
+transaction is read-only with a bounded statement and transaction timeout.
+No application workers are started, no external provider is contacted, and
+no jobs are retried, released or mutated.
+
+Each JSON report includes counts for Stripe webhooks, notification outbox and
+both Mercado Pago webhook inboxes. `pending` includes scheduled and leased
+nonterminal work; `ready` follows eligibility and lease expiry conditions
+rather than treating scheduled future retries as overdue. Mercado Pago
+counts cover all persisted client IDs, not just the configured active
+client. `terminal` counts retained failed notifications, failed Stripe
+events or Mercado Pago review-required events. Historical terminal records
+may keep the attention flag active; review the trend and do not purge data
+or retry events just to clear the flag. Skipped notifications are excluded.
+
+Exit codes: 0 = no attention condition in the snapshot; 1 = ready work has
+waited at least 300 seconds, a lease has expired, or terminal work exists;
+2 = snapshot could not be obtained. The 300-second limit is a provisional
+triage threshold, not an agreed production SLO. A clean snapshot cannot
+establish that a worker is running, that all recurring jobs are healthy,
+or that a provider delivered its messages.
+
+See [observability and incident triage](observability.md) for the initial
+monitoring and alert acceptance plan.
+
 ## External provider acceptance
 
 Separate automated application evidence from provider evidence. Complete these checks in a dedicated HTTPS staging environment with authorized provider test accounts and synthetic customers before enabling real transactions.
