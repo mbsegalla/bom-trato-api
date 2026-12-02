@@ -32,6 +32,7 @@
     "cleanup:auth": "pnpm run build && node dist/scripts/auth/cleanupAuth.js",
     "analytics:trial": "pnpm run build && node dist/scripts/analytics/trialMetrics.js",
     "release:preflight": "pnpm run build && node dist/scripts/release/checkDeployment.js",
+    "ops:queues": "pnpm run build && node dist/scripts/operations/checkQueues.js",
     "test": "vitest run --config vitest.config.ts",
     "test:unit": "vitest run --config vitest.config.ts src",
     "test:integration": "vitest run --config vitest.config.ts test/integration",
