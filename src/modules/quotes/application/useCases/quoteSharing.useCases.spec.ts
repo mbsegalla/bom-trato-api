@@ -150,6 +150,16 @@ describe('quote share and document operations', () => {
   beforeEach(() => vi.useFakeTimers({ now }));
   afterEach(() => vi.useRealTimers());
 
+  it('does not bypass a pending request by generating another link for the same version', async () => {
+    const f = privateFixture();
+    f.findLatestChangeRequest.mockResolvedValue({ quoteVersion: 1, requestedAt: now, message: 'Adjust service' });
+
+    await expect(f.share.execute(params, expiry.toISOString())).rejects.toThrow('INVALID_QUOTE_TRANSITION');
+    expect(f.revokeForQuote).not.toHaveBeenCalled();
+    expect(f.create).not.toHaveBeenCalled();
+    expect(f.enqueue).not.toHaveBeenCalled();
+  });
+
   it('revokes old links, stores only a token hash and schedules one follow-up within the same transaction', async () => {
     const f = privateFixture();
     const result = await f.share.execute(params, expiry.toISOString());

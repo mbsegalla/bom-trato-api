@@ -71,8 +71,16 @@ export class PrismaDashboardRepository implements DashboardRepository {
             )
           )::text AS "expiredSentQuotes"
 
-        FROM "Quote"
-        WHERE "organizationId" = ${this.organizationId}::uuid
+        FROM "Quote" q
+        WHERE q."organizationId" = ${this.organizationId}::uuid
+          AND NOT EXISTS (
+            SELECT 1
+            FROM "QuoteShare" s
+            WHERE s."organizationId" = q."organizationId"
+              AND s."quoteId" = q."id"
+              AND s."quoteVersion" = q."version"
+              AND s."changeRequestedAt" IS NOT NULL
+          )
       ),
 
       work_order_counts AS (

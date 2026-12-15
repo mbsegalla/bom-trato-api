@@ -890,13 +890,14 @@ model QuoteItem {
 }
 
 model QuoteStatusHistory {
-  id         String       @id @default(uuid()) @db.Uuid
-  quoteId    String       @db.Uuid
-  fromStatus QuoteStatus?
-  toStatus   QuoteStatus
-  actorId    String?      @db.Uuid
-  version    Int
-  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  id               String       @id @default(uuid()) @db.Uuid
+  quoteId          String       @db.Uuid
+  fromStatus       QuoteStatus?
+  toStatus         QuoteStatus
+  actorId          String?      @db.Uuid
+  version          Int
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  previousProposal Json?
 
   quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
 

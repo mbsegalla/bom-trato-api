@@ -1,8 +1,46 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 
 import { QuoteStatus } from '../../../../../../generated/prisma/enums.js';
+import type { QuoteRevisionSnapshot } from '../../../../domain/types/quote.types.js';
+
+import { QuoteItemResponseDto, QuoteResponseDto } from './quoteResponse.dto.js';
+
+class QuoteRevisionItemDto extends PickType(QuoteItemResponseDto, [
+  'name',
+  'description',
+  'unit',
+  'quantityInThousandths',
+  'unitAmountInCents',
+  'totalInCents',
+] as const) {}
+
+class QuoteRevisionSnapshotDto extends PickType(QuoteResponseDto, [
+  'version',
+  'title',
+  'notes',
+  'currency',
+  'subtotalInCents',
+  'discountInCents',
+  'totalInCents',
+  'paymentCondition',
+  'downPaymentPercentage',
+  'sentAt',
+  'validUntil',
+] as const) {
+  @ApiProperty({ type: Date })
+  requestedAt!: Date;
+
+  @ApiProperty()
+  message!: string;
+
+  @ApiProperty({ type: [QuoteRevisionItemDto] })
+  items!: QuoteRevisionItemDto[];
+}
 
 export class QuoteStatusHistoryResponseDto {
+  @ApiPropertyOptional({ type: QuoteRevisionSnapshotDto, nullable: true })
+  previousProposal?: QuoteRevisionSnapshot | null;
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

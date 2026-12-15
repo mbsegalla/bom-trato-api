@@ -9,7 +9,30 @@ export interface QuotePageParams extends PageParams {
 
 export type QuotePage<T> = Page<T>;
 
+export type QuoteRevisionSnapshot = Pick<
+  QuoteProps,
+  | 'version'
+  | 'title'
+  | 'notes'
+  | 'currency'
+  | 'subtotalInCents'
+  | 'discountInCents'
+  | 'totalInCents'
+  | 'paymentCondition'
+  | 'downPaymentPercentage'
+> & {
+  sentAt: string | null;
+  validUntil: string | null;
+  requestedAt: string;
+  message: string;
+  items: Pick<
+    QuoteProps['items'][number],
+    'name' | 'description' | 'unit' | 'quantityInThousandths' | 'unitAmountInCents' | 'totalInCents'
+  >[];
+};
+
 export interface QuoteStatusHistoryProps {
+  previousProposal?: QuoteRevisionSnapshot | null;
   id: string;
   quoteId: string;
   fromStatus: QuoteStatus | null;
@@ -19,7 +42,7 @@ export interface QuoteStatusHistoryProps {
   createdAt: Date;
 }
 
-export type QuoteSummary = Pick<
+export type QuoteSummary = { changeRequested?: boolean } & Pick<
   QuoteProps,
   | 'id'
   | 'organizationId'

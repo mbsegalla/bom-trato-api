@@ -12,6 +12,7 @@ import { ListQuotesUseCase } from '../../../src/modules/quotes/application/useCa
 import { ListQuoteStatusHistoryUseCase } from '../../../src/modules/quotes/application/useCases/listQuoteStatusHistory.useCase.js';
 import { RemoveQuoteItemUseCase } from '../../../src/modules/quotes/application/useCases/removeQuoteItem.useCase.js';
 import { ReplaceQuoteItemUseCase } from '../../../src/modules/quotes/application/useCases/replaceQuoteItem.useCase.js';
+import { ReviseQuoteUseCase } from '../../../src/modules/quotes/application/useCases/reviseQuote.useCase.js';
 import { SendQuoteUseCase } from '../../../src/modules/quotes/application/useCases/sendQuote.useCase.js';
 import { UpdateQuoteUseCase } from '../../../src/modules/quotes/application/useCases/updateQuote.useCase.js';
 import { QuoteError } from '../../../src/modules/quotes/domain/errors/quote.error.js';
@@ -41,6 +42,7 @@ describe('private quote HTTP contracts', () => {
   const add = vi.fn();
   const replace = vi.fn();
   const remove = vi.fn();
+  const revise = vi.fn();
   const send = vi.fn();
   const approve = vi.fn();
   const decline = vi.fn();
@@ -59,6 +61,7 @@ describe('private quote HTTP contracts', () => {
         { provide: AddQuoteItemUseCase, useValue: { execute: add } },
         { provide: ReplaceQuoteItemUseCase, useValue: { execute: replace } },
         { provide: RemoveQuoteItemUseCase, useValue: { execute: remove } },
+        { provide: ReviseQuoteUseCase, useValue: { execute: revise } },
         { provide: SendQuoteUseCase, useValue: { execute: send } },
         { provide: ApproveQuoteUseCase, useValue: { execute: approve } },
         { provide: DeclineQuoteUseCase, useValue: { execute: decline } },
@@ -78,6 +81,7 @@ describe('private quote HTTP contracts', () => {
       add,
       replace,
       remove,
+      revise,
       send,
       approve,
       decline,
@@ -102,6 +106,18 @@ describe('private quote HTTP contracts', () => {
       .expect(401);
     expect(create).not.toHaveBeenCalled();
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('requires authentication and a valid version to reopen an existing proposal', async () => {
+    const url = route + '/' + quoteId + '/revise';
+
+    await request(fixture.server).post(url).send({ version }).expect(401);
+    await request(fixture.server).post(url).set('Authorization', auth).send({ version: 0 }).expect(400);
+    await request(fixture.server).post(url).set('Authorization', auth).send({}).expect(400);
+    expect(revise).not.toHaveBeenCalled();
+
+    revise.mockRejectedValueOnce(new QuoteError('INVALID_QUOTE_TRANSITION'));
+    await request(fixture.server).post(url).set('Authorization', auth).send({ version }).expect(409);
   });
 
   it('creates a scoped draft with a normalized title and explicit nullable fields', async () => {
@@ -282,6 +298,7 @@ describe('private quote HTTP contracts', () => {
 
   it('uses the exact authenticated actor and optimistic version for each quote transition', async () => {
     for (const [action, operation] of [
+      ['revise', revise],
       ['send', send],
       ['approve', approve],
       ['decline', decline],

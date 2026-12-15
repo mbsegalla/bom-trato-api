@@ -68,6 +68,13 @@ export class OperationalReminderWorker {
         organizationId: true,
         customerName: true,
         title: true,
+        version: true,
+        quoteShares: {
+          where: { changeRequestedAt: { not: null } },
+          orderBy: { quoteVersion: 'desc' },
+          select: { quoteVersion: true },
+          take: 1,
+        },
         organization: {
           select: {
             ownerId: true,
@@ -83,8 +90,16 @@ export class OperationalReminderWorker {
     const notifications = new PrismaInAppNotificationRepository(this.db);
 
     for (const quote of quotes) {
+      const request = quote.quoteShares[0];
+
+      if (request?.quoteVersion === quote.version) {
+        continue;
+      }
+
+      const key = `quote-follow-up/${quote.id}`;
+
       await notifications.enqueue({
-        key: `quote-follow-up/${quote.id}`,
+        key: request ? `${key}/${quote.version}` : key,
         userId: quote.organization.ownerId,
         organizationId: quote.organizationId,
         type: InAppNotificationType.QUOTE_FOLLOW_UP,

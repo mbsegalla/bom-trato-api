@@ -29,6 +29,7 @@ import { ListQuotesUseCase } from '../../../application/useCases/listQuotes.useC
 import { ListQuoteStatusHistoryUseCase } from '../../../application/useCases/listQuoteStatusHistory.useCase.js';
 import { RemoveQuoteItemUseCase } from '../../../application/useCases/removeQuoteItem.useCase.js';
 import { ReplaceQuoteItemUseCase } from '../../../application/useCases/replaceQuoteItem.useCase.js';
+import { ReviseQuoteUseCase } from '../../../application/useCases/reviseQuote.useCase.js';
 import { SendQuoteUseCase } from '../../../application/useCases/sendQuote.useCase.js';
 import { UpdateQuoteUseCase } from '../../../application/useCases/updateQuote.useCase.js';
 import {
@@ -59,6 +60,7 @@ export class QuotesController {
     private readonly addQuoteItemUseCase: AddQuoteItemUseCase,
     private readonly replaceQuoteItemUseCase: ReplaceQuoteItemUseCase,
     private readonly removeQuoteItemUseCase: RemoveQuoteItemUseCase,
+    private readonly reviseQuoteUseCase: ReviseQuoteUseCase,
     private readonly sendQuoteUseCase: SendQuoteUseCase,
     private readonly approveQuoteUseCase: ApproveQuoteUseCase,
     private readonly declineQuoteUseCase: DeclineQuoteUseCase,
@@ -258,6 +260,28 @@ export class QuotesController {
         userId: auth.user.id,
         quoteId,
         itemId,
+        version: dto.version,
+      }),
+    );
+  }
+
+  @Post(':quoteId/revise')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Reopen the requested quote version as a draft and revoke its previous links',
+  })
+  @ApiDataResponse(QuoteDetailsResponseDto)
+  reviseQuote(
+    @CurrentAuth() auth: AuthContext,
+    @Param('organizationId', uuid) organizationId: string,
+    @Param('quoteId', uuid) quoteId: string,
+    @Body() dto: QuoteVersionDto,
+  ): Promise<QuoteDetailsResponseDto> {
+    return quoteOperation(() =>
+      this.reviseQuoteUseCase.execute({
+        organizationId,
+        userId: auth.user.id,
+        quoteId,
         version: dto.version,
       }),
     );

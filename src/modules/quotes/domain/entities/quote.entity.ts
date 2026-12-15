@@ -1,5 +1,7 @@
 import { PaymentCondition, QuoteStatus } from '../../../../generated/prisma/enums.js';
 import { QuoteError } from '../errors/quote.error.js';
+import type { QuoteChangeRequest } from '../repositories/quoteShare.repository.js';
+import type { QuoteRevisionSnapshot } from '../types/quote.types.js';
 
 import type { QuoteItem, QuoteItemProps } from './quoteItem.entity.js';
 
@@ -201,6 +203,43 @@ export class Quote {
     }
 
     this.setItems(this.props.items.filter((item) => item.id !== id));
+  }
+
+  revise(request: QuoteChangeRequest | null): QuoteRevisionSnapshot {
+    const state = this.props;
+
+    if (state.status !== QuoteStatus.SENT || request?.quoteVersion !== state.version) {
+      throw new QuoteError('INVALID_QUOTE_TRANSITION');
+    }
+
+    const previousProposal: QuoteRevisionSnapshot = {
+      version: state.version,
+      title: state.title,
+      notes: state.notes,
+      currency: state.currency,
+      subtotalInCents: state.subtotalInCents,
+      discountInCents: state.discountInCents,
+      totalInCents: state.totalInCents,
+      paymentCondition: state.paymentCondition,
+      downPaymentPercentage: state.downPaymentPercentage,
+      sentAt: state.sentAt?.toISOString() ?? null,
+      validUntil: state.validUntil?.toISOString() ?? null,
+      requestedAt: request.requestedAt.toISOString(),
+      message: request.message,
+      items: state.items.map((item) => ({
+        name: item.name,
+        description: item.description,
+        unit: item.unit,
+        quantityInThousandths: item.quantityInThousandths,
+        unitAmountInCents: item.unitAmountInCents,
+        totalInCents: item.totalInCents,
+      })),
+    };
+
+    state.status = QuoteStatus.DRAFT;
+    state.sentAt = null;
+
+    return previousProposal;
   }
 
   markSent(now: Date): void {

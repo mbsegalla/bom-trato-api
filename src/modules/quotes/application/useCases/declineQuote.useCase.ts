@@ -5,7 +5,8 @@ export class DeclineQuoteUseCase {
   constructor(private readonly processor: QuoteApplicationService) {}
 
   execute(params: ChangeQuoteParams) {
-    return this.processor.mutate(params, (quote, _tx, now) => {
+    return this.processor.mutate(params, async (quote, tx, now) => {
+      await this.processor.assertNoPendingChange(tx, params);
       quote.decline(now);
     });
   }

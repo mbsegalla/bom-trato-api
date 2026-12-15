@@ -16,6 +16,7 @@ import { CancelQuoteUseCase } from './cancelQuote.useCase.js';
 import { CreateQuoteUseCase } from './createQuote.useCase.js';
 import { DeclineQuoteUseCase } from './declineQuote.useCase.js';
 import { ReplaceQuoteItemUseCase } from './replaceQuoteItem.useCase.js';
+import { ReviseQuoteUseCase } from './reviseQuote.useCase.js';
 import { SendQuoteUseCase } from './sendQuote.useCase.js';
 import { UpdateQuoteUseCase } from './updateQuote.useCase.js';
 
@@ -95,8 +96,13 @@ function fixture(state = quote(), permissions = access) {
     currency: 'brl',
     archivedAt: null,
   });
+  const shares = {
+    findLatestChangeRequest: vi.fn<QuoteTransaction['shares']['findLatestChangeRequest']>().mockResolvedValue(null),
+    revokeForQuote: vi.fn<QuoteTransaction['shares']['revokeForQuote']>().mockResolvedValue(undefined),
+  };
   const tx = {
     access: permissions,
+    shares,
     quotes,
     workOrders,
     receivables,
@@ -111,6 +117,7 @@ function fixture(state = quote(), permissions = access) {
   );
 
   return {
+    shares,
     quotes,
     workOrders,
     receivables,
@@ -123,6 +130,47 @@ function fixture(state = quote(), permissions = access) {
 }
 
 describe('quote lifecycle use cases', () => {
+  it('reopens only the requested version and invalidates old links without executing the sale', async () => {
+    const value = quote();
+    value.markSent(now);
+    const f = fixture(value);
+    const request = { quoteVersion: 1, requestedAt: now, message: 'Remove installation' };
+    f.shares.findLatestChangeRequest.mockResolvedValue(request);
+
+    await expect(new ApproveQuoteUseCase(f.service).execute(params)).rejects.toThrow('INVALID_QUOTE_TRANSITION');
+    await expect(new DeclineQuoteUseCase(f.service).execute(params)).rejects.toThrow('INVALID_QUOTE_TRANSITION');
+    const result = await new ReviseQuoteUseCase(f.service).execute(params);
+
+    expect(result).toMatchObject({ id: params.quoteId, version: 2, status: 'DRAFT', sentAt: null, changeRequest: request });
+    expect(f.quotes.save).toHaveBeenCalledTimes(1);
+    const [saved, expectedVersion, previous] = f.quotes.save.mock.calls[0];
+    expect(saved.snapshot()).toMatchObject({ status: 'DRAFT', version: 2 });
+    expect(expectedVersion).toBe(1);
+    expect(previous).toMatchObject({ version: 1, totalInCents: 10001, message: request.message });
+    expect(f.shares.revokeForQuote).toHaveBeenCalledExactlyOnceWith(params.quoteId, result.updatedAt);
+    expect(f.quotes.create).not.toHaveBeenCalled();
+    expect(f.workOrders.create).not.toHaveBeenCalled();
+    expect(f.receivables.create).not.toHaveBeenCalled();
+  });
+
+  it('does not revise an unrequested, stale or archived proposal or write on an unauthorized request', async () => {
+    const value = quote();
+    value.markSent(now);
+    const f = fixture(value);
+    const revise = new ReviseQuoteUseCase(f.service);
+    await expect(revise.execute(params)).rejects.toThrow('INVALID_QUOTE_TRANSITION');
+    await expect(revise.execute({ ...params, version: 2 })).rejects.toThrow('QUOTE_VERSION_CONFLICT');
+    f.shares.findLatestChangeRequest.mockResolvedValue({ quoteVersion: 1, requestedAt: now, message: 'Change title' });
+    f.findCustomer.mockResolvedValueOnce({ ...customer, archivedAt: now });
+    await expect(revise.execute(params)).rejects.toThrow('CUSTOMER_ARCHIVED');
+    expect(f.quotes.save).not.toHaveBeenCalled();
+    expect(f.shares.revokeForQuote).not.toHaveBeenCalled();
+
+    const denied = fixture(value, { ...access, isMember: false });
+    await expect(new ReviseQuoteUseCase(denied.service).execute(params)).rejects.toThrow('MEMBER_REQUIRED');
+    expect(denied.quotes.findById).not.toHaveBeenCalled();
+  });
+
   it('creates a draft with the scoped customer and rejects an unavailable or archived customer', async () => {
     const f = fixture();
     const useCase = new CreateQuoteUseCase(f.service);

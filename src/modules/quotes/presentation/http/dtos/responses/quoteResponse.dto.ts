@@ -240,7 +240,10 @@ export class QuoteSummaryResponseDto extends PickType(QuoteResponseDto, [
   'validUntil',
   'createdAt',
   'updatedAt',
-] as const) {}
+] as const) {
+  @ApiPropertyOptional()
+  changeRequested?: boolean;
+}
 
 export class QuotesResponseDto {
   @ApiProperty({
