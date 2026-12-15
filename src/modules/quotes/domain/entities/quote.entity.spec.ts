@@ -69,3 +69,47 @@ describe('Quote', () => {
     expect(() => quote.assertVersion(1)).toThrow('QUOTE_VERSION_CONFLICT');
   });
 });
+
+describe('requested quote revisions', () => {
+  const request = { quoteVersion: 1, message: 'Change the scope', requestedAt: now };
+
+  it('preserves the proposal and enforces a fresh validity when resending an expired quote', () => {
+    const quote = create();
+    quote.addItem(item());
+    quote.update({ discountInCents: 500 }, now);
+    quote.markSent(now);
+
+    const previous = quote.revise(request);
+    quote.recordChange('owner', expiresAt);
+    expect(quote.snapshot()).toMatchObject({ status: 'DRAFT', version: 2, sentAt: null, totalInCents: 2000 });
+    quote.update({ discountInCents: 800 }, expiresAt);
+    expect(() => quote.markSent(expiresAt)).toThrow('QUOTE_EXPIRED');
+    quote.update({ validUntil: null }, expiresAt);
+    quote.markSent(expiresAt);
+
+    expect(quote.snapshot()).toMatchObject({ status: 'SENT', sentAt: expiresAt, totalInCents: 1700 });
+    expect(previous).toMatchObject({
+      version: 1,
+      validUntil: expiresAt.toISOString(),
+      totalInCents: 2000,
+      items: [{ quantityInThousandths: 2500, totalInCents: 2500 }],
+    });
+    expect(previous.items[0]).not.toHaveProperty('unitCostInCents');
+    expect(previous).not.toHaveProperty('customerPhone');
+    expect(() => quote.revise(request)).toThrow('INVALID_QUOTE_TRANSITION');
+  });
+
+  it('keeps drafts, completed decisions, canceled quotes and unrequested versions immutable', () => {
+    const quote = create();
+    quote.addItem(item());
+    expect(() => quote.revise(request)).toThrow('INVALID_QUOTE_TRANSITION');
+    quote.markSent(now);
+    expect(() => quote.revise(null)).toThrow('INVALID_QUOTE_TRANSITION');
+
+    for (const decision of ['approve', 'decline', 'cancel'] as const) {
+      const decided = Quote.restore(quote.snapshot());
+      decided[decision](now);
+      expect(() => decided.revise(request)).toThrow('INVALID_QUOTE_TRANSITION');
+    }
+  });
+});

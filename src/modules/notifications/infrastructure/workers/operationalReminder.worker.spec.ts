@@ -110,11 +110,29 @@ describe('OperationalReminderWorker', () => {
     expect(f.enqueue).not.toHaveBeenCalled();
   });
 
+  it('skips a pending revision and allows one new reminder for the resent version', async () => {
+    const f = fixture();
+    const base = { organization, version: 4, organizationId: 'org', customerName: 'Fixture', title: 'Service' };
+    f.quotes.mockResolvedValueOnce([
+      { ...base, id: 'pending', quoteShares: [{ quoteVersion: 4 }] },
+      { ...base, id: 'resent', quoteShares: [{ quoteVersion: 2 }] },
+    ]);
+
+    await run(f.worker);
+
+    expect(f.createMany).toHaveBeenCalledExactlyOnceWith({
+      data: [asymmetric.objectContaining({ key: 'quote-follow-up/resent/4', href: '/quotes/resent' })],
+      skipDuplicates: true,
+    });
+  });
+
   it('notifies the quote owner and assigned professional and enqueues opted-in customer email', async () => {
     const f = fixture();
     f.quotes.mockResolvedValueOnce([
       {
         id: 'quote',
+        version: 2,
+        quoteShares: [],
         organizationId: 'org',
         customerName: 'Fixture customer',
         title: 'Fixture quote',

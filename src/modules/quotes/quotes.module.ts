@@ -32,6 +32,7 @@ import { RepeatWorkOrderQuoteUseCase } from './application/useCases/repeatWorkOr
 import { ReplaceQuoteItemUseCase } from './application/useCases/replaceQuoteItem.useCase.js';
 import { RequestPublicQuoteChangeUseCase } from './application/useCases/requestPublicQuoteChange.useCase.js';
 import { RevokeQuoteShareUseCase } from './application/useCases/revokeQuoteShare.useCase.js';
+import { ReviseQuoteUseCase } from './application/useCases/reviseQuote.useCase.js';
 import { SendQuoteUseCase } from './application/useCases/sendQuote.useCase.js';
 import { UpdateQuoteUseCase } from './application/useCases/updateQuote.useCase.js';
 import { PdfKitQuotePdfGenerator } from './infrastructure/pdf/pdfKitQuotePdfGenerator.js';
@@ -122,6 +123,11 @@ import { QuoteShareRateLimitGuard } from './presentation/http/guards/quoteShareR
     {
       provide: RemoveQuoteItemUseCase,
       useFactory: (processor: QuoteApplicationService) => new RemoveQuoteItemUseCase(processor),
+      inject: [QuoteApplicationService],
+    },
+    {
+      provide: ReviseQuoteUseCase,
+      useFactory: (processor: QuoteApplicationService) => new ReviseQuoteUseCase(processor),
       inject: [QuoteApplicationService],
     },
     {

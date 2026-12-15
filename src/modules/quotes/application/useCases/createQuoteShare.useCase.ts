@@ -20,6 +20,7 @@ export class CreateQuoteShareUseCase {
       const quote = await this.processor.load(tx, params.quoteId);
 
       quote.assertVersion(params.version);
+      await this.processor.assertNoPendingChange(tx, params);
 
       const now = new Date();
       const issued = this.security.issue();

@@ -8,6 +8,7 @@ export class ApproveQuoteUseCase {
 
   execute(params: ChangeQuoteParams) {
     return this.processor.mutate(params, async (quote, tx, now) => {
+      await this.processor.assertNoPendingChange(tx, params);
       quote.approve(now);
 
       const state = quote.snapshot();

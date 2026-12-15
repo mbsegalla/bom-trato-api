@@ -49,6 +49,14 @@ export class QuoteApplicationService {
     return Quote.restore(state);
   }
 
+  async assertNoPendingChange(tx: QuoteTransaction, params: ChangeQuoteParams): Promise<void> {
+    const request = await tx.shares.findLatestChangeRequest(params.quoteId);
+
+    if (request?.quoteVersion === params.version) {
+      throw new QuoteError('INVALID_QUOTE_TRANSITION');
+    }
+  }
+
   mutate(
     params: ChangeQuoteParams,
     operation: (quote: Quote, tx: QuoteTransaction, now: Date) => void | Promise<void>,

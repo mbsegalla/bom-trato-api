@@ -3,7 +3,7 @@ import type { Quote, QuoteProps } from '../../domain/entities/quote.entity.js';
 import type { QuoteItemProps } from '../../domain/entities/quoteItem.entity.js';
 import { QuoteError } from '../../domain/errors/quote.error.js';
 import { QuoteRepository } from '../../domain/repositories/quote.repository.js';
-import type { QuotePage, QuotePageParams, QuoteSummary } from '../../domain/types/quote.types.js';
+import type { QuotePage, QuotePageParams, QuoteRevisionSnapshot, QuoteSummary } from '../../domain/types/quote.types.js';
 
 const include = {
   quoteItems: {
@@ -39,6 +39,12 @@ const summarySelect = {
   validUntil: true,
   createdAt: true,
   updatedAt: true,
+  quoteShares: {
+    where: { changeRequestedAt: { not: null } },
+    select: { quoteVersion: true },
+    orderBy: { quoteVersion: 'desc' },
+    take: 1,
+  },
 } satisfies Prisma.QuoteSelect;
 
 type QuoteRow = Prisma.QuoteGetPayload<{ include: typeof include }>;
@@ -101,13 +107,20 @@ export class PrismaQuoteRepository extends QuoteRepository {
     });
 
     return {
-      items: rows.slice(0, limit),
+      items: rows.slice(0, limit).map(({ quoteShares, ...row }) => ({
+        ...row,
+        changeRequested: row.status === 'SENT' && quoteShares[0]?.quoteVersion === row.version,
+      })),
       page,
       hasMore: rows.length > limit,
     };
   }
 
-  async save(quote: Quote, expectedVersion: number): Promise<void> {
+  async save(
+    quote: Quote,
+    expectedVersion: number,
+    previousProposal?: QuoteRevisionSnapshot,
+  ): Promise<void> {
     const state = this.scopedState(quote);
 
     const previous = await this.db.quote.findFirst({
@@ -162,6 +175,7 @@ export class PrismaQuoteRepository extends QuoteRepository {
         data: {
           quoteId: state.id,
           fromStatus: previous.status,
+          ...(previousProposal && { previousProposal }),
           toStatus: state.status,
           actorId: state.updatedById,
           version: state.version,
@@ -186,7 +200,7 @@ export class PrismaQuoteRepository extends QuoteRepository {
       throw new QuoteError('QUOTE_NOT_FOUND');
     }
 
-    return this.db.quoteStatusHistory.findMany({
+    const entries = await this.db.quoteStatusHistory.findMany({
       where: {
         quoteId,
         quote: {
@@ -195,6 +209,11 @@ export class PrismaQuoteRepository extends QuoteRepository {
       },
       orderBy: [{ version: 'asc' }, { id: 'asc' }],
     });
+
+    return entries.map((entry) => ({
+      ...entry,
+      previousProposal: entry.previousProposal as QuoteRevisionSnapshot | null,
+    }));
   }
 
   private toProps(row: QuoteRow): QuoteProps {
