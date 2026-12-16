@@ -77,10 +77,9 @@ export function checkDeployment(
   const api = httpsOrigin(frontend.NEXT_PUBLIC_BASE_URL_API);
 
   if (!expectedApi) {
-
     issues.push('Expected API origin must be a credential-free HTTPS origin.');
-
   }
+
   if (!web) {
     issues.push('NEXT_PUBLIC_SITE_URL must be a credential-free HTTPS origin.');
   }

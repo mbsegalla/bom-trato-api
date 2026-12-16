@@ -31,8 +31,8 @@ import { RemoveQuoteItemUseCase } from './application/useCases/removeQuoteItem.u
 import { RepeatWorkOrderQuoteUseCase } from './application/useCases/repeatWorkOrderQuote.useCase.js';
 import { ReplaceQuoteItemUseCase } from './application/useCases/replaceQuoteItem.useCase.js';
 import { RequestPublicQuoteChangeUseCase } from './application/useCases/requestPublicQuoteChange.useCase.js';
-import { RevokeQuoteShareUseCase } from './application/useCases/revokeQuoteShare.useCase.js';
 import { ReviseQuoteUseCase } from './application/useCases/reviseQuote.useCase.js';
+import { RevokeQuoteShareUseCase } from './application/useCases/revokeQuoteShare.useCase.js';
 import { SendQuoteUseCase } from './application/useCases/sendQuote.useCase.js';
 import { UpdateQuoteUseCase } from './application/useCases/updateQuote.useCase.js';
 import { PdfKitQuotePdfGenerator } from './infrastructure/pdf/pdfKitQuotePdfGenerator.js';

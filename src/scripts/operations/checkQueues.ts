@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+
 import { readQueueSnapshot } from './queueSnapshot.js';
 
 async function main(): Promise<void> {
