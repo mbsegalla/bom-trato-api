@@ -3,7 +3,12 @@ import type { Quote, QuoteProps } from '../../domain/entities/quote.entity.js';
 import type { QuoteItemProps } from '../../domain/entities/quoteItem.entity.js';
 import { QuoteError } from '../../domain/errors/quote.error.js';
 import { QuoteRepository } from '../../domain/repositories/quote.repository.js';
-import type { QuotePage, QuotePageParams, QuoteRevisionSnapshot, QuoteSummary } from '../../domain/types/quote.types.js';
+import type {
+  QuotePage,
+  QuotePageParams,
+  QuoteRevisionSnapshot,
+  QuoteSummary,
+} from '../../domain/types/quote.types.js';
 
 const include = {
   quoteItems: {
@@ -116,11 +121,7 @@ export class PrismaQuoteRepository extends QuoteRepository {
     };
   }
 
-  async save(
-    quote: Quote,
-    expectedVersion: number,
-    previousProposal?: QuoteRevisionSnapshot,
-  ): Promise<void> {
+  async save(quote: Quote, expectedVersion: number, previousProposal?: QuoteRevisionSnapshot): Promise<void> {
     const state = this.scopedState(quote);
 
     const previous = await this.db.quote.findFirst({

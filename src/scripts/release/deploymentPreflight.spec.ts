@@ -101,18 +101,18 @@ describe('deployment configuration preflight', () => {
     expect(checkDeployment(backend, liveFrontend, apiOrigin, 'live')).toContain(
       'Stripe server and publishable keys must both use live mode.',
     );
-    expect(checkDeployment(backend, { ...frontend, LEGAL_PUBLICATION_MODE: undefined }, apiOrigin, 'preview')).toContain(
-      'LEGAL_PUBLICATION_MODE must explicitly match the expected publication mode.',
-    );
-    expect(checkDeployment(liveBackend, { ...liveFrontend, LEGAL_PROVIDER_DOCUMENT: undefined }, apiOrigin, 'live')).toContain(
-      'LEGAL_PROVIDER_DOCUMENT is required for live publication.',
-    );
+    expect(
+      checkDeployment(backend, { ...frontend, LEGAL_PUBLICATION_MODE: undefined }, apiOrigin, 'preview'),
+    ).toContain('LEGAL_PUBLICATION_MODE must explicitly match the expected publication mode.');
+    expect(
+      checkDeployment(liveBackend, { ...liveFrontend, LEGAL_PROVIDER_DOCUMENT: undefined }, apiOrigin, 'live'),
+    ).toContain('LEGAL_PROVIDER_DOCUMENT is required for live publication.');
   });
 
   it('requires a private bucket and keeps preview separate from live Mercado Pago', () => {
-    expect(checkDeployment({ ...backend, STORAGE_PRIVATE_BUCKET: undefined }, frontend, apiOrigin, 'preview')).toContain(
-      'STORAGE_PRIVATE_BUCKET must be configured separately from STORAGE_BUCKET for private attachments.',
-    );
+    expect(
+      checkDeployment({ ...backend, STORAGE_PRIVATE_BUCKET: undefined }, frontend, apiOrigin, 'preview'),
+    ).toContain('STORAGE_PRIVATE_BUCKET must be configured separately from STORAGE_BUCKET for private attachments.');
     expect(checkDeployment({ ...backend, MERCADO_PAGO_LIVE_MODE: 'true' }, frontend, apiOrigin, 'preview')).toContain(
       'Preview deployment must not use live Mercado Pago mode or live webhook intake.',
     );

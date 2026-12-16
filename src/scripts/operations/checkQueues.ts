@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+
 import { readQueueSnapshot } from './queueSnapshot.js';
 
 async function main(): Promise<void> {
@@ -28,7 +29,7 @@ async function main(): Promise<void> {
     prisma = new PrismaService({ url: databaseUrl });
     const snapshot = await readQueueSnapshot(prisma);
 
-    console.info(JSON.stringify({ event: 'queue_snapshot', ...snapshot }));
+    process.stdout.write(`${JSON.stringify({ event: 'queue_snapshot', ...snapshot })}\n`);
     process.exitCode = snapshot.attention ? 1 : 0;
   } catch {
     // Never log the environment file path, connection URL, SQL or driver errors.

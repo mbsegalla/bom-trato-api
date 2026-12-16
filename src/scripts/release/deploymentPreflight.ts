@@ -33,7 +33,9 @@ const secretFields = [
 ] as const;
 
 function httpsOrigin(value: string | undefined): string | null {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   try {
     const url = new URL(value);
@@ -74,8 +76,13 @@ export function checkDeployment(
   const web = httpsOrigin(frontend.NEXT_PUBLIC_SITE_URL);
   const api = httpsOrigin(frontend.NEXT_PUBLIC_BASE_URL_API);
 
-  if (!expectedApi) issues.push('Expected API origin must be a credential-free HTTPS origin.');
-  if (!web) issues.push('NEXT_PUBLIC_SITE_URL must be a credential-free HTTPS origin.');
+  if (!expectedApi) {
+    issues.push('Expected API origin must be a credential-free HTTPS origin.');
+  }
+
+  if (!web) {
+    issues.push('NEXT_PUBLIC_SITE_URL must be a credential-free HTTPS origin.');
+  }
   if (!api || (expectedApi && api !== expectedApi)) {
     issues.push('NEXT_PUBLIC_BASE_URL_API must match the expected HTTPS API origin.');
   }
@@ -90,7 +97,9 @@ export function checkDeployment(
     }
 
     for (const field of legalFields) {
-      if (!frontend[field]?.trim()) issues.push(`${field} is required for live publication.`);
+      if (!frontend[field]?.trim()) {
+        issues.push(`${field} is required for live publication.`);
+      }
     }
   }
 

@@ -26,14 +26,18 @@ function main(): void {
     const issues = checkDeployment(backend, frontend, apiOrigin, mode);
 
     if (issues.length > 0) {
-      for (const issue of issues) console.error('FAIL ' + issue);
+      for (const issue of issues) {
+        console.error('FAIL ' + issue);
+      }
 
       process.exitCode = 1;
       return;
     }
 
-    console.info('PASS Deployment configuration checks for ' + mode + ' mode.');
-    console.info('No services were contacted. External provider, environment and owner acceptance remain required.');
+    process.stdout.write(`PASS Deployment configuration checks for ${mode} mode.\n`);
+    process.stdout.write(
+      'No services were contacted. External provider, environment and owner acceptance remain required.\n',
+    );
   } catch {
     console.error('FAIL Could not read or check the supplied deployment snapshots.');
     process.exitCode = 1;
