@@ -141,7 +141,13 @@ describe('quote lifecycle use cases', () => {
     await expect(new DeclineQuoteUseCase(f.service).execute(params)).rejects.toThrow('INVALID_QUOTE_TRANSITION');
     const result = await new ReviseQuoteUseCase(f.service).execute(params);
 
-    expect(result).toMatchObject({ id: params.quoteId, version: 2, status: 'DRAFT', sentAt: null, changeRequest: request });
+    expect(result).toMatchObject({
+      id: params.quoteId,
+      version: 2,
+      status: 'DRAFT',
+      sentAt: null,
+      changeRequest: request,
+    });
     expect(f.quotes.save).toHaveBeenCalledTimes(1);
     const [saved, expectedVersion, previous] = f.quotes.save.mock.calls[0];
     expect(saved.snapshot()).toMatchObject({ status: 'DRAFT', version: 2 });

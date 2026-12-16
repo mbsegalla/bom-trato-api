@@ -12,16 +12,16 @@ The following conditions are proposed starting points for a controlled
 staging pilot. Agree actual thresholds and alert recipients with the
 operator; none of these policies has been provisioned in New Relic.
 
-| Signal | Initial investigation trigger | Evidence and response |
-| --- | --- | --- |
-| Liveness | Repeated failed external probes | Check process restarts and application startup logs. |
-| Readiness | Sustained failures over 2 minutes | Check database connectivity, pool saturation and migrations; do not restart healthy processes solely because the DB is temporarily unavailable. |
-| HTTP 5xx | Sustained increase over the agreed baseline | Inspect APM error rate, affected transaction and correlated request ID; distinguish expected client rejections. |
-| Latency | p95 above agreed staging target for 5 minutes | Inspect throughput, database time, pool saturation and external dependency latency. |
-| Durable queues | Snapshot attention or collection failure on repeated checks | Inspect oldest eligible work, expired leases and terminal counts; determine whether the responsible worker is enabled and healthy. |
-| Stripe and Mercado Pago | New failed events or growing review-required counts | Investigate provider delivery and local reconciliation; use existing recovery runbooks only after verifying ownership and current state. |
-| Notifications | Growing ready age or failed outbox records | Verify worker configuration, provider status and controlled mailbox delivery. |
-| Backup | Missing successful scheduled backup or failed restore exercise | Investigate backup infrastructure and perform an authorized isolated recovery. |
+| Signal                  | Initial investigation trigger                                  | Evidence and response                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Liveness                | Repeated failed external probes                                | Check process restarts and application startup logs.                                                                                            |
+| Readiness               | Sustained failures over 2 minutes                              | Check database connectivity, pool saturation and migrations; do not restart healthy processes solely because the DB is temporarily unavailable. |
+| HTTP 5xx                | Sustained increase over the agreed baseline                    | Inspect APM error rate, affected transaction and correlated request ID; distinguish expected client rejections.                                 |
+| Latency                 | p95 above agreed staging target for 5 minutes                  | Inspect throughput, database time, pool saturation and external dependency latency.                                                             |
+| Durable queues          | Snapshot attention or collection failure on repeated checks    | Inspect oldest eligible work, expired leases and terminal counts; determine whether the responsible worker is enabled and healthy.              |
+| Stripe and Mercado Pago | New failed events or growing review-required counts            | Investigate provider delivery and local reconciliation; use existing recovery runbooks only after verifying ownership and current state.        |
+| Notifications           | Growing ready age or failed outbox records                     | Verify worker configuration, provider status and controlled mailbox delivery.                                                                   |
+| Backup                  | Missing successful scheduled backup or failed restore exercise | Investigate backup infrastructure and perform an authorized isolated recovery.                                                                  |
 
 ## New Relic deployment verification
 

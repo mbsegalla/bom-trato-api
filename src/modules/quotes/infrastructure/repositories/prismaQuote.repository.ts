@@ -121,11 +121,7 @@ export class PrismaQuoteRepository extends QuoteRepository {
     };
   }
 
-  async save(
-    quote: Quote,
-    expectedVersion: number,
-    previousProposal?: QuoteRevisionSnapshot,
-  ): Promise<void> {
+  async save(quote: Quote, expectedVersion: number, previousProposal?: QuoteRevisionSnapshot): Promise<void> {
     const state = this.scopedState(quote);
 
     const previous = await this.db.quote.findFirst({

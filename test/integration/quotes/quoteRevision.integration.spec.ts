@@ -94,7 +94,10 @@ databaseSuite('requested quote revisions (disposable PostgreSQL)', () => {
     expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({ code: 'QUOTE_VERSION_CONFLICT' });
     await expect(f.portal.read(f.original.token)).rejects.toThrow('QUOTE_SHARE_NOT_FOUND');
 
-    const edited = await new UpdateQuoteUseCase(f.processor).execute({ ...params, version: 4 }, { discountInCents: 50000 });
+    const edited = await new UpdateQuoteUseCase(f.processor).execute(
+      { ...params, version: 4 },
+      { discountInCents: 50000 },
+    );
     const sent = await new SendQuoteUseCase(f.processor).execute({ ...params, version: edited.version });
     const link = await f.share.execute({ ...params, version: sent.version }, f.expiry);
 
@@ -118,9 +121,9 @@ databaseSuite('requested quote revisions (disposable PostgreSQL)', () => {
 
   it('rolls back the draft and snapshot when link revocation fails', async () => {
     const f = await fixture();
-    const revoke = vi.spyOn(PrismaQuoteShareRepository.prototype, 'revokeForQuote').mockRejectedValueOnce(
-      new Error('Revocation failed'),
-    );
+    const revoke = vi
+      .spyOn(PrismaQuoteShareRepository.prototype, 'revokeForQuote')
+      .mockRejectedValueOnce(new Error('Revocation failed'));
 
     try {
       await expect(f.revise.execute(f.params)).rejects.toThrow('Revocation failed');
