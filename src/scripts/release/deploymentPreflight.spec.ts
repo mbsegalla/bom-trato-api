@@ -104,9 +104,9 @@ describe('deployment configuration preflight', () => {
     expect(checkDeployment(backend, { ...frontend, LEGAL_PUBLICATION_MODE: undefined }, apiOrigin, 'preview')).toContain(
       'LEGAL_PUBLICATION_MODE must explicitly match the expected publication mode.',
     );
-    expect(checkDeployment(liveBackend, { ...liveFrontend, LEGAL_PROVIDER_DOCUMENT: undefined }, apiOrigin, 'live')).toContain(
-      'LEGAL_PROVIDER_DOCUMENT is required for live publication.',
-    );
+    expect(
+      checkDeployment(liveBackend, { ...liveFrontend, LEGAL_PROVIDER_DOCUMENT: undefined }, apiOrigin, 'live'),
+    ).toContain('LEGAL_PROVIDER_DOCUMENT is required for live publication.');
   });
 
   it('requires a private bucket and keeps preview separate from live Mercado Pago', () => {
